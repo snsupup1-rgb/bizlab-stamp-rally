@@ -261,12 +261,8 @@ const THEMES={biz:['ビジネスシンプル','白と青ですっきり。チェ
 
 /* ---------- data ---------- */
 const CATS={hajime:['はじめまして','team',2],thanks:['ありがとう','heart',1],help:['お手伝い','help',1],talk:['おしゃべり','talk',1],event:['イベント','cal',1],team:['チームで','flag',1]};
-const OD0=[['hajime','まだ話したことがない人と5分話す'],['hajime','他の部署の人とランチに行く'],['hajime','入社3か月以内の人に声をかける'],['hajime','出身地と地元のおすすめを聞く'],['hajime','同じ誕生月の人を探す'],['hajime','年代がちがう人と話す'],['hajime','名前の由来を聞く'],['hajime','入社時期がいちばん離れた人と話す'],
-['thanks','「ありがとう」を直接伝える'],['thanks','相手のいいところを1つ伝える'],['thanks','手伝ってもらったお礼を言う'],['thanks','差し入れを一緒に食べる'],['thanks','今日いちばん助かったことを伝える'],['thanks','仕事のいいところを具体的にほめる'],['thanks','先輩・後輩にお礼を言う'],
-['help','誰かの仕事を15分手伝う'],['help','一緒に掃除・片付けをする'],['help','備品やドリンクの補充を一緒にする'],['help','仕事のコツを1つ教える・教わる'],['help','荷物運びを手伝う'],['help','ツールの使い方を教える'],['help','会議や面接の準備を手伝う'],['help','困りごとを1つ解決する'],
-['talk','共通点を3つ見つける'],['talk','休みの日の過ごし方を聞く'],['talk','好きな食べ物を話し合う'],['talk','おすすめのお店を教え合う'],['talk','最近ハマっていることを話す'],['talk','子どものころの夢を話す'],['talk','好きなコンビニのお菓子を話す'],['talk','行ってみたい旅行先を話す'],
-['event','誕生日の人にお祝いを言う'],['event','名前を呼んで「おはよう」を言う'],['event','新人さんに社内を案内する'],['event','月末に「今月がんばったこと」を誰かに話す'],
-['team','3人以上でお昼を食べる'],['team','他の部署の仕事を1つ教えてもらう'],['team','朝礼で一言話す'],['team','休憩中に一緒にストレッチする'],['team','2人で社内の改善アイデアを1つ出す']];
+const OD0=[['talk','別の教育担当と10分話す',1,'any','partner'],['team','月の出社を5回以上する',2,'month','admin'],['event','ゲリラレースで賞金を取る',2,'once','admin'],['team','月に演者を3人以上呼ぶ',1,'month','admin'],['help','演者面接を見る',1,'any','admin']];
+const REP={any:'',month:'月1回',once:'1回だけ'};
 const U0=[['u1','佐藤 はるか','事務'],['u2','鈴木 たくみ','人材'],['u3','高橋 みお','人材'],['u4','田中 りょう','営業'],['u5','伊藤 さき','教育'],['u6','渡辺 けんと','営業'],['u7','山本 ゆい','事務'],['u8','中村 そうた','教育'],['u9','小林 あや','人材'],['u10','加藤 だいき','営業']];
 const CODES=['K7PM2Q','R4XH9C','T8WN3F','M2QJ6Z','H9VD4K','P3CY7R','W6TB2N','D5RK8M','Q4NH7X','Z8GP3J'];
 const genCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';const r=new Uint32Array(6);crypto.getRandomValues(r);r.forEach(x=>c+=A[x%A.length]);return c};
@@ -274,16 +270,16 @@ const PRIZES=[null,['ドリンク券','drink','カフェ・コンビニで使え
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function seed(){
- const od=OD0.map((o,i)=>({id:'o'+String(i+1).padStart(2,'0'),cat:o[0],title:o[1],stamps:CATS[o[0]][2],on:true}));
+ const od=OD0.map((o,i)=>({id:'m'+String(i+1).padStart(2,'0'),cat:o[0],title:o[1],stamps:o[2],on:true,rep:o[3],by:o[4]}));
  const r=(f,t,o,d,s)=>({id:'r'+Math.random().toString(36).slice(2,8),from:f,to:t,odai:o,day:d,status:s});
  return {v:1,users:U0.map((u,i)=>({id:u[0],name:u[1],dept:u[2],code:CODES[i],reg:i<7,regAt:i<7?ago(12-i):''})),me:'u1',theme:{},odai:od,
-  reqs:[r('u1','u2','o02',ago(6),'ok'),r('u1','u4','o09',ago(5),'ok'),r('u1','u5','o16',ago(4),'ok'),r('u1','u3','o01',ago(3),'ok'),r('u1','u7','o24',ago(2),'ok'),r('u1','u8','o26',ago(1),'ok'),r('u3','u1','o10',today(),'pending'),r('u2','u3','o01',ago(2),'ok'),r('u2','u6','o09',ago(1),'ok'),r('u4','u9','o16',ago(1),'ok')],
-  claims:[],seen:{},set:{per:9,cap:3,start:ago(6),end:ago(-24)}};
+  reqs:[r('u1','u2','m01',ago(6),'ok'),r('u1',null,'m02',ago(20),'ok'),r('u1',null,'m05',ago(4),'ok'),r('u1','u3','m01',ago(3),'ok'),r('u1',null,'m05',ago(2),'ok'),r('u3','u1','m01',today(),'pending'),r('u4',null,'m04',today(),'pending'),r('u2','u3','m01',ago(2),'ok'),r('u2',null,'m03',ago(1),'ok'),r('u4','u9','m01',ago(1),'ok'),r('u5',null,'m02',ago(1),'ok')],
+  claims:[],seen:{},set:{per:9,cap:0,start:'',end:''}};
 }
 let st;
 const CFG=window.STAMP_CONFIG||{};
 const LIVE=!!(CFG.liffId&&CFG.apiUrl);
-const KEY='bizlab-stamp-demo-v3';
+const KEY='bizlab-stamp-demo-v4';
 if(!LIVE){try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!st||st.v!==1)st=seed();}
 const save=()=>{if(LIVE){try{localStorage.setItem('bizlab-stamp-seen',JSON.stringify(st.seen))}catch(e){}return}try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 /* ---------- live: LINE + Supabase ---------- */
@@ -314,7 +310,7 @@ const act=LIVE?{
  toggleOdai:async()=>{},addOdai:async()=>{}
 }:{
  setTheme:async t=>{st.theme[st.me]=t;save()},
- send:async(to,odai)=>{const used=todayReqs(st.me);if(used.length>=st.set.cap)throw new Error('今日はもう上限です');if(used.some(r=>r.to===to))throw new Error('今日はもう送りました');st.reqs.push({id:'r'+Date.now().toString(36),from:st.me,to,odai,day:today(),status:'pending'});save()},
+ send:async(to,odai)=>{const o=O(odai),used=todayReqs(st.me),k=stateOf(o,st.me);if(k==='pend')throw new Error('このミッションは承認待ちです');if(k)throw new Error('もうクリアしています');if(st.set.cap>0&&used.length>=st.set.cap)throw new Error('今日はもう上限です');if(o.by==='admin')to=null;else if(used.some(r=>r.to===to))throw new Error('今日はもう送りました');st.reqs.push({id:'r'+Date.now().toString(36),from:st.me,to,odai,day:today(),status:'pending'});save()},
  decide:async(id,ok)=>{const r=st.reqs.find(x=>x.id===id);r.status=ok?'ok':'ng';save()},
  claim:async()=>{const r=rankOf(stampsOf(st.me));[1,2,3,4].filter(k=>k<=r&&!st.claims.some(c=>c.uid===st.me&&c.rank===k)).forEach(k=>st.claims.push({id:'c'+Date.now().toString(36)+k,uid:st.me,rank:k,status:'申請中'}));save()},
  give:async id=>{st.claims.find(c=>c.id===id).status='受け取り済み';save()},
@@ -323,13 +319,17 @@ const act=LIVE?{
  register:async code=>{const u=U(st.me);if(String(code).toUpperCase().replace(/[^A-Z0-9]/g,'')!==u.code)throw new Error('合言葉がちがいます');u.reg=true;u.regAt=today();save()},
  regen:async id=>{const u=U(id);u.code=genCode();u.reg=false;u.regAt='';delete st.theme[id];save()},
  toggleOdai:async id=>{const o=O(id);o.on=!o.on;save()},
- addOdai:async(c,v)=>{st.odai.push({id:'o'+Date.now().toString(36),cat:c,title:v,stamps:CATS[c][2],on:true});save()}
+ addOdai:async(c,v)=>{st.odai.push({id:'m'+Date.now().toString(36),cat:c,title:v,stamps:1,on:true,rep:'any',by:'partner'});save()}
 };
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const U=id=>st.users.find(u=>u.id===id)||{name:'?',dept:''};
 const O=id=>st.odai.find(o=>o.id===id)||{title:'?',stamps:1,cat:'talk'};
 const stampsOf=uid=>st.reqs.filter(r=>r.from===uid&&r.status==='ok').reduce((a,r)=>a+(r.stamps||O(r.odai).stamps),0);
 const rankOf=n=>Math.min(4,Math.floor(n/st.set.per));
+const isAdm=()=>LIVE?!!(ME&&ME.is_admin):st.me==='u1';
+const inboxOf=me=>st.reqs.filter(r=>r.status==='pending'&&(r.to===me||(r.to==null&&isAdm()&&r.from!==me)));
+const ym=()=>today().slice(0,7);
+function stateOf(o,uid){const mine=st.reqs.filter(r=>r.from===uid&&r.odai===o.id);if(mine.some(r=>r.status==='pending'))return 'pend';const ok=mine.filter(r=>r.status==='ok');if(o.rep==='once'&&ok.length)return 'done';if(o.rep==='month'&&ok.some(r=>String(r.day).slice(0,7)===ym()))return 'month';return ''}
 const todayReqs=uid=>st.reqs.filter(r=>r.from===uid&&r.day===today()&&r.status!=='ng');
 
 /* ---------- ui ---------- */
@@ -344,7 +344,7 @@ function render(){
  const me=st.me,th=st.theme[me];
  if(!LIVE&&$('who'))$('who').innerHTML=st.users.map(u=>`<option value="${u.id}" ${u.id===me?'selected':''}>${esc(u.name)}（${esc(u.dept)}）${u.reg?'':'・未登録'}</option>`).join('');
  if(!LIVE&&!U(me).reg){$('bellN').hidden=true;return codePg()}
- const inbox=st.reqs.filter(r=>r.to===me&&r.status==='pending').length;
+ const inbox=inboxOf(me).length;
  $('bellN').hidden=!inbox;$('bellN').textContent=inbox;
  if(!th){scr.dataset.t='biz';$('tabs').hidden=true;return onboard()}
  scr.dataset.t=th;$('tabs').hidden=false;
@@ -369,7 +369,7 @@ function onboard(sel){
 function cardPg(){
  const n=stampsOf(st.me),r=rankOf(n),per=st.set.per,inCard=r>=4?per:n-r*per,left=per-inCard;
  const seen=st.seen[st.me]||0,fresh=Math.max(0,n-seen);
- const inbox=st.reqs.filter(x=>x.to===st.me&&x.status==='pending');
+ const inbox=inboxOf(st.me);
  const mine=st.reqs.filter(x=>x.from===st.me&&x.status==='pending');
  const slots=Array.from({length:9},(_,i)=>{const on=i<Math.min(inCard,9);const isNew=on&&i>=inCard-fresh&&fresh>0;return `<div class="slot ${isNew?'new':''}" style="${isNew?'animation-delay:'+(i-(inCard-fresh))*.25+'s':''}">${stampSVG[scr.dataset.t](on)}</div>`});
  const g=per===9?slots:Array.from({length:Math.max(per,1)},(_,i)=>`<div class="slot">${stampSVG[scr.dataset.t](i<inCard)}</div>`);
@@ -380,21 +380,24 @@ function cardPg(){
  <div class="h2">スタンプカード</div>${mas('happy','left:-6px;top:300px;width:70px')}
  <div class="grid" style="grid-template-columns:repeat(${per<=4?per:3},1fr)">${g.join('')}</div>
  <div class="cnt">これまで 合計 ${n} ポイント　／　${st.set.per}ポイントでランクアップ</div>
- ${mine.length?`<div class="pend">承認待ち ${mine.length} 件（${mine.map(x=>esc(U(x.to).name)+'さん').join('、')}）</div>`:''}
+ ${mine.length?`<div class="pend">承認待ち ${mine.length} 件（${mine.map(x=>x.to?esc(U(x.to).name)+'さん':'事務').join('、')}）</div>`:''}
  </div>`;
  if(fresh>0){st.seen[st.me]=n;save();if(seen>0||fresh<n)toast(`${fresh} ポイントふえました！`)}
  else if(!st.seen[st.me]){st.seen[st.me]=n;save()}
 }
 function todays(){const act=st.odai.filter(o=>o.on);let h=0;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const out=[];const pool=[...act];while(out.length<4&&pool.length){h=(h*1103515245+12345)>>>0;out.push(pool.splice(h%pool.length,1)[0])}return out}
 function odaiPg(){
- const list=st.odai.filter(o=>o.on&&(cat==='all'||o.cat===cat));
- const pend=new Set(st.reqs.filter(r=>r.from===st.me&&r.status==='pending').map(r=>r.odai));
+ const act=st.odai.filter(o=>o.on);
+ const cats=Object.entries(CATS).filter(([k])=>act.some(o=>o.cat===k));
+ if(cat!=='all'&&!cats.some(c=>c[0]===cat))cat='all';
+ const list=act.filter(o=>cat==='all'||o.cat===cat);
  const used=todayReqs(st.me).length;
+ const LB={pend:'承認待ち',done:'クリア済み',month:'今月クリア済み'};
  body.innerHTML=`<div class="pg">${mas('megaphone','right:2px;top:4px;width:62px')}
  <div class="h1">ミッションリスト</div>
- <div class="chips">${[['all','すべて'],...Object.entries(CATS).map(([k,c])=>[k,c[0]])].map(c=>`<button class="chip ${cat===c[0]?'on':''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>
- ${list.map(o=>`<div class="od"><div class="oi">${IC[CATS[o.cat][1]]}</div><div><h3>${esc(o.title)}<span class="pt">${o.stamps}pt</span></h3><p>${IC.user}クリアには相手の承認が必要です</p></div><button class="go" data-try="${o.id}" ${pend.has(o.id)?'disabled':''}>${pend.has(o.id)?'承認待ち':'挑戦する ›'}</button></div>`).join('')||'<p class="cnt">このしゅるいのミッションはいまありません</p>'}
- <p class="cnt">今日の挑戦 ${used} / ${st.set.cap} 回</p>
+ ${cats.length>1?`<div class="chips">${[['all','すべて'],...cats.map(([k,c])=>[k,c[0]])].map(c=>`<button class="chip ${cat===c[0]?'on':''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>`:''}
+ ${list.map(o=>{const k=stateOf(o,st.me);return `<div class="od"><div class="oi">${IC[(CATS[o.cat]||CATS.talk)[1]]}</div><div><h3>${esc(o.title)}<span class="pt">${o.stamps}pt</span>${REP[o.rep]?`<span class="pt">${REP[o.rep]}</span>`:''}</h3><p>${IC.user}${o.by==='admin'?'クリアには事務の確認が必要です':'クリアには相手の承認が必要です'}</p></div><button class="go" data-try="${o.id}" ${k?'disabled':''}>${k?LB[k]:'挑戦する ›'}</button></div>`}).join('')||'<p class="cnt">いま挑戦できるミッションはありません</p>'}
+ ${st.set.cap>0?`<p class="cnt">今日の挑戦 ${used} / ${st.set.cap} 回</p>`:''}
  </div>`;
 }
 function rankPg(){
@@ -418,8 +421,11 @@ function close(){$('sheetWrap').hidden=true}
 let pick=null;
 function trySheet(oid,q=''){
  const o=O(oid),me=st.me;
+ if(o.by==='admin'){const over=st.set.cap>0&&todayReqs(me).length>=st.set.cap;sheet(`<h3>${esc(o.title)}</h3><p class="s">できたら送ってください。事務が確認して、OKならスタンプが付きます。</p>
+ <div class="warn">${over?`今日はもう ${st.set.cap} 回挑戦しました。また明日！`:''}</div>
+ <div class="row2"><button class="btn2" data-close>やめる</button><button class="btn2 p" data-send="${oid}" ${over?'disabled':''}>事務に確認を送る</button></div>`);return}
  const usedToday=new Set(todayReqs(me).map(r=>r.to));
- const capOver=todayReqs(me).length>=st.set.cap;
+ const capOver=st.set.cap>0&&todayReqs(me).length>=st.set.cap;
  const ppl=st.users.filter(u=>u.id!==me&&(LIVE?u.registered!==false:u.reg)&&(u.name+u.dept).includes(q));
  sheet(`<h3>${esc(o.title)}</h3><p class="s">一緒にやった人を選んでください。その人のLINEに確認が届きます。</p>
  <input id="q" placeholder="名前でさがす" value="${esc(q)}" autocomplete="off">
@@ -428,9 +434,9 @@ function trySheet(oid,q=''){
  <div class="row2"><button class="btn2" data-close>やめる</button><button class="btn2 p" data-send="${oid}" ${pick&&!capOver?'':'disabled'}>確認を送る</button></div>`);
 }
 function inboxSheet(){
- const list=st.reqs.filter(r=>r.to===st.me&&r.status==='pending');
- sheet(`<h3>届いた確認</h3><p class="s">一緒にやったなら「OK」を押してください。相手にスタンプが付きます。</p>
- ${list.map(r=>`<div class="req"><p><b>${esc(U(r.from).name)}さん</b>と<br>「${esc((r.title||O(r.odai).title))}」をしましたか？</p><div class="row2" style="margin:0"><button class="btn2" data-ng="${r.id}">していない</button><button class="btn2 p" data-ok="${r.id}">OK</button></div></div>`).join('')||'<p class="cnt">届いている確認はありません</p>'}
+ const list=inboxOf(st.me);
+ sheet(`<h3>届いた確認</h3><p class="s">できていたら「OK」を押してください。相手にスタンプが付きます。</p>
+ ${list.map(r=>`<div class="req"><p>${r.to==null?`<span class="tag y" style="font-size:11px">事務の確認</span><br><b>${esc(U(r.from).name)}さん</b>が<br>「${esc((r.title||O(r.odai).title))}」をクリアしました`:`<b>${esc(U(r.from).name)}さん</b>と<br>「${esc((r.title||O(r.odai).title))}」をしましたか？`}</p><div class="row2" style="margin:0"><button class="btn2" data-ng="${r.id}">していない</button><button class="btn2 p" data-ok="${r.id}">OK</button></div></div>`).join('')||'<p class="cnt">届いている確認はありません</p>'}
  <button class="btn2" style="width:100%;margin-top:6px" data-close>とじる</button>`);
 }
 function claimSheet(){
@@ -443,16 +449,29 @@ function claimSheet(){
 
 /* ---------- admin ---------- */
 let atab='claims';
+function clearRate(ap){
+ const regs=st.users.filter(u=>LIVE?u.registered:u.reg);const R=regs.length||1;const ids=new Set(regs.map(u=>u.id));
+ const ok=st.reqs.filter(r=>r.status==='ok'&&ids.has(r.from));const act=st.odai.filter(o=>o.on);
+ const rows=act.map(o=>{const ppl=new Set(ok.filter(r=>r.odai===o.id).map(r=>r.from));const pend=st.reqs.filter(r=>r.status==='pending'&&r.odai===o.id).length;return {o,n:ppl.size,times:ok.filter(r=>r.odai===o.id).length,pend}});
+ const tot=rows.reduce((a,r)=>a+r.n,0),all=Math.round(tot/(R*(act.length||1))*100);
+ const any=new Set(ok.filter(r=>act.some(o=>o.id===r.odai)).map(r=>r.from)).size;
+ const bar=p=>`<span style="display:inline-block;width:90px;height:8px;border-radius:4px;background:#e6ebf3;vertical-align:middle;margin-right:6px"><i style="display:block;height:100%;width:${p}%;border-radius:4px;background:#1565d8"></i></span>${p}%`;
+ ap.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px">
+ <div style="flex:1 1 150px;border:1px solid #e6ebf3;border-radius:12px;padding:10px 14px"><div style="font-size:12px;color:#5b6478">全体のミッションクリア率</div><div style="font-size:28px;font-weight:800">${all}%</div><div style="font-size:12px;color:#5b6478">登録${regs.length}人 × ミッション${act.length}個のうち</div></div>
+ <div style="flex:1 1 150px;border:1px solid #e6ebf3;border-radius:12px;padding:10px 14px"><div style="font-size:12px;color:#5b6478">1つ以上クリアした人</div><div style="font-size:28px;font-weight:800">${any} / ${regs.length}人</div><div style="font-size:12px;color:#5b6478">${Math.round(any/R*100)}%</div></div></div>
+ <table class="stack"><thead><tr><th>ミッション</th><th class="n">pt</th><th>回数</th><th>確認</th><th class="n">クリアした人</th><th>クリア率</th><th class="n">承認待ち</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.o.title)}</td><td class="n">${r.o.stamps}</td><td>${REP[r.o.rep]||'何回でも'}</td><td>${r.o.by==='admin'?'事務':'相手'}</td><td class="n">${r.n}人${r.times>r.n?`（${r.times}回）`:''}</td><td>${bar(Math.round(r.n/R*100))}</td><td class="n">${r.pend||''}</td></tr>`).join('')}</tbody></table>`;
+}
 function admin(){
  const T=[['claims','景品の申請'],['odai','ミッション'],['pairs','つながり'],['people','社員'],['set','設定']];
  $('at').innerHTML=T.map(t=>`<button class="${atab===t[0]?'on':''}" data-at="${t[0]}">${t[1]}</button>`).join('');
  const ap=$('ap');
  if(atab==='claims'){const L=[...st.claims].reverse();ap.innerHTML=L.length?`<table class="stack"><thead><tr><th>社員</th><th>景品</th><th>ランク</th><th>状態</th><th></th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(U(c.uid).name)}</td><td>${PRIZES[c.rank][0]}</td><td>${RN[c.rank]}</td><td><span class="tag ${c.status==='申請中'?'y':'ok'}">${c.status}</span></td><td>${c.status==='申請中'?`<button class="sb" data-give="${c.id}">渡した</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p>まだ申請はありません。スマホ画面で景品を申請するとここに出ます。</p>'}
- if(atab==='odai'&&LIVE){ap.innerHTML=`<p>ミッションの追加・入れ替えは「ミッションリスト」スプレッドシートで行います。変更は数分でアプリに出ます。</p>${CFG.sheetUrl?`<p><a href="${esc(CFG.sheetUrl)}" target="_blank" rel="noopener">ミッションリストを開く</a></p>`:''}<table><thead><tr><th>しゅるい</th><th>ミッション</th><th class="n">ポイント</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat]?CATS[o.cat][0]:''}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td></tr>`).join('')}</tbody></table>`}
- else if(atab==='odai'){ap.innerHTML=`<table class="stack"><thead><tr><th>しゅるい</th><th>ミッション</th><th>ポイント</th><th>使う</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat][0]}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td><td><button class="sw2 ${o.on?'on':''}" data-tg="${o.id}" aria-label="使う・使わない"></button></td></tr>`).join('')}</tbody></table>
+ if(atab==='odai'){clearRate(ap)}
+ if(atab==='odai'&&LIVE){ap.innerHTML+=`<p>ミッションの追加・入れ替えは「ミッションリスト」スプレッドシートで行います。変更は数分でアプリに出ます。</p>${CFG.sheetUrl?`<p><a href="${esc(CFG.sheetUrl)}" target="_blank" rel="noopener">ミッションリストを開く</a></p>`:''}<table><thead><tr><th>しゅるい</th><th>ミッション</th><th class="n">ポイント</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat]?CATS[o.cat][0]:''}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td></tr>`).join('')}</tbody></table>`;ap.querySelectorAll('table')[1]?.remove()}
+ else if(atab==='odai'){ap.innerHTML+=`<table class="stack"><thead><tr><th>しゅるい</th><th>ミッション</th><th>ポイント</th><th>使う</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat][0]}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td><td><button class="sw2 ${o.on?'on':''}" data-tg="${o.id}" aria-label="使う・使わない"></button></td></tr>`).join('')}</tbody></table>
  <p style="color:#5b6478;font-size:13px;margin:12px 0 0">本番では、ミッションの追加・入れ替えは「ミッションリスト」のスプレッドシートで行います（ここはデモ用）。</p>
  <div class="addrow"><select id="nc">${Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c[0]}</option>`).join('')}</select><input id="nt" placeholder="新しいミッションを入力"><button class="sb" data-addo>追加</button></div>`}
- if(atab==='pairs'){const m={};st.reqs.filter(r=>r.status==='ok').forEach(r=>{const k=[r.from,r.to].sort().join('|');m[k]=(m[k]||0)+1});const L=Object.entries(m).sort((a,b)=>b[1]-a[1]);
+ if(atab==='pairs'){const m={};st.reqs.filter(r=>r.status==='ok'&&r.to).forEach(r=>{const k=[r.from,r.to].sort().join('|');m[k]=(m[k]||0)+1});const L=Object.entries(m).sort((a,b)=>b[1]-a[1]);
   const talked=new Set(Object.keys(m).flatMap(k=>k.split('|')));const lone=st.users.filter(u=>!talked.has(u.id));
   ap.innerHTML=`<table><thead><tr><th>ふたり</th><th>部署</th><th class="n">回数</th></tr></thead><tbody>${L.map(([k,n])=>{const[a,b]=k.split('|');return `<tr><td>${esc(U(a).name)} ・ ${esc(U(b).name)}</td><td>${esc(U(a).dept)}${U(a).dept!==U(b).dept?' ↔ '+esc(U(b).dept):''}</td><td class="n">${n}</td></tr>`}).join('')}</tbody></table>
   <p style="margin-top:14px"><b>まだだれともつながっていない人：</b>${lone.map(u=>esc(u.name)).join('、')||'いません'}</p>`}
@@ -463,7 +482,7 @@ function admin(){
   <table class="stack"><thead><tr><th>社員</th><th>部署</th><th>登録</th><th>合言葉</th><th class="n">クリア</th><th class="n">ポイント</th><th>ランク</th><th>最後のクリア</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.u.name)}</td><td>${esc(r.u.dept)}</td><td>${r.reg?`<span class="tag ok">登録ずみ</span>`:'<span class="tag y">まだ</span>'}</td><td>${r.reg?'':`<b style="font-family:monospace;font-size:15px;letter-spacing:.08em">${esc(r.u.code||'')}</b>`}</td><td class="n">${r.n} 回</td><td class="n">${r.pt}</td><td>${r.reg?RN[rankOf(r.pt)]:''}</td><td>${r.last?esc(r.last.slice(5).replace('-','/')):''}</td><td>${r.reg?`<button class="sb g" data-unlink="${esc(r.u.id)}">登録を解除</button>`:`<button class="sb g" data-regen="${esc(r.u.id)}">合言葉を作り直す</button>`}</td></tr>`).join('')}</tbody></table>
   <div class="addrow"><input id="en" placeholder="名前（例：山田 太郎）"><input id="ed" placeholder="部署" style="flex:0 1 140px"><button class="sb" data-adde>社員を追加（合言葉を発行）</button></div>
   <p style="color:#5b6478;font-size:13px">合言葉は本人に直接伝えてください。登録を解除すると新しい合言葉が出ます（機種変更のときなど）。</p>`}
- if(atab==='set'){ap.innerHTML=`<div class="set"><label>はじまる日<input type="date" id="s1" value="${st.set.start}"></label><label>おわる日<input type="date" id="s2" value="${st.set.end}"></label><label>ランクアップに必要なポイント<input type="number" min="1" max="30" id="s3" value="${st.set.per}"></label><label>1日に挑戦できる回数<input type="number" min="1" max="10" id="s4" value="${st.set.cap}"></label></div><div class="addrow"><button class="sb" data-saveset>保存する</button></div><p style="color:#5b6478;font-size:13px">同じ相手には1日1回まで。「はじめまして」のミッションはスタンプ2個。</p>`}
+ if(atab==='set'){ap.innerHTML=`<div class="set"><label>はじまる日<input type="date" id="s1" value="${st.set.start}"></label><label>おわる日<input type="date" id="s2" value="${st.set.end}"></label><label>ランクアップに必要なポイント<input type="number" min="1" max="30" id="s3" value="${st.set.per}"></label><label>1日に挑戦できる回数（0＝制限なし）<input type="number" min="0" max="10" id="s4" value="${st.set.cap}"></label></div><div class="addrow"><button class="sb" data-saveset>保存する</button></div><p style="color:#5b6478;font-size:13px">相手が確認するミッションは、同じ相手に1日1回まで。ポイント・回数・確認する人はスプレッドシートで決めます。</p>`}
 }
 
 /* ---------- events ---------- */
@@ -480,7 +499,7 @@ document.addEventListener('click',e=>{
  else if(d.cat){cat=d.cat;render()}
  else if(d.try){pick=null;trySheet(d.try)}
  else if(d.pp){pick=d.pp;trySheet(document.querySelector('[data-send]').dataset.send,$('q').value)}
- else if(d.send){const to=pick,o=d.send;close();run(()=>act.send(to,o),`${U(to).name}さんに確認を送りました`)}
+ else if(d.send){const o=d.send,adm=O(o).by==='admin',to=adm?null:pick;close();run(()=>act.send(to,o),adm?'事務に確認を送りました':`${U(to).name}さんに確認を送りました`)}
  else if('close' in d){close()}
  else if('inbox' in d||t.id==='bell'){if(st&&st.theme[st.me])inboxSheet()}
  else if(d.ok||d.ng){const id=d.ok||d.ng,r=st.reqs.find(x=>x.id===id);run(async()=>{await act.decide(id,!!d.ok);inboxSheet()},d.ok?`${U(r.from).name}さんにスタンプが付きました`:'「していない」で返しました')}
@@ -494,7 +513,7 @@ document.addEventListener('click',e=>{
  else if(d.tg){run(()=>act.toggleOdai(d.tg))}
  else if('addo' in d){const v=$('nt').value.trim(),c=$('nc').value;if(v)run(()=>act.addOdai(c,v))}
  else if('adde' in d){const n=$('en').value.trim(),dp=$('ed').value.trim();if(n)run(()=>act.addEmp(n,dp),'社員を追加しました')}
- else if('saveset' in d){const v={start:$('s1').value,end:$('s2').value,per:Math.max(1,+$('s3').value||9),cap:Math.max(1,+$('s4').value||3)};run(()=>act.saveSet(v),'設定を保存しました')}
+ else if('saveset' in d){const v={start:$('s1').value,end:$('s2').value,per:Math.max(1,+$('s3').value||9),cap:Math.max(0,+$('s4').value||0)};run(()=>act.saveSet(v),'設定を保存しました')}
 });
 $('sheetWrap').addEventListener('click',e=>{if(e.target.id==='sheetWrap')close()});
 $('who').addEventListener('change',e=>{st.me=e.target.value;save();close();tab='card';render();if(!$('admin').hidden)admin()});
