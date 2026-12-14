@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>BizLab スタンプラリー</title>
 <meta name="robots" content="noindex">
-<meta name="claude:search" content="社内コミュニケーション用スタンプラリーの動くデモ。LINEミニアプリを想定したスマホ画面で、最初に3種類のデザインから選び、お題に挑戦して相手の承認をもらうとスタンプがたまり、ランクアップで景品を申請できる。社員の切り替えと事務用の管理画面つき。">
+<meta name="claude:search" content="社内コミュニケーション用スタンプラリーの動くデモ。LINEミニアプリを想定したスマホ画面で、最初に3種類のデザインから選び、ミッションに挑戦して相手の承認をもらうとスタンプがたまり、ランクアップで景品を申請できる。社員の切り替えと事務用の管理画面つき。">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Zen+Maru+Gothic:wght@500;700;900&family=M+PLUS+1:wght@600;800;900&display=swap" rel="stylesheet">
 <style>
@@ -220,7 +220,7 @@ td.n{text-align:right;font-variant-numeric:tabular-nums}
 </style>
 <section class="admin" id="admin" hidden>
  <h2>管理画面（事務用）</h2>
- <p>お題の入れ替え、景品の受け渡し、だれとだれが話したかを確認できます。</p>
+ <p>ミッションの入れ替え、景品の受け渡し、だれとだれが話したかを確認できます。</p>
  <div class="at" id="at"></div>
  <div class="panel" id="ap"></div>
 </section>
@@ -335,7 +335,7 @@ const todayReqs=uid=>st.reqs.filter(r=>r.from===uid&&r.day===today()&&r.status!=
 /* ---------- ui ---------- */
 const $=id=>document.getElementById(id);
 const scr=$('scr'),body=$('body');
-let tab='card',cat='today',showAll=false;
+let tab='card',cat='all',showAll=false;
 function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
 function mas(kind,style){const src=MAS[kind];return src?`<img class="mas" src="${src}" alt="" style="${style}">`:''}
 function render(){
@@ -348,7 +348,7 @@ function render(){
  $('bellN').hidden=!inbox;$('bellN').textContent=inbox;
  if(!th){scr.dataset.t='biz';$('tabs').hidden=true;return onboard()}
  scr.dataset.t=th;$('tabs').hidden=false;
- $('tabs').innerHTML=[['card','スタンプカード',IC.user],['odai','今日のお題',IC.card],['rank','ランクと景品',IC.gift]].map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-tab="${t[0]}">${t[2]}${t[1]}</button>`).join('');
+ $('tabs').innerHTML=[['card','スタンプカード',IC.user],['odai','ミッションリスト',IC.card],['rank','ランクと景品',IC.gift]].map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-tab="${t[0]}">${t[2]}${t[1]}</button>`).join('');
  ({card:cardPg,odai:odaiPg,rank:rankPg})[tab]();
 }
 function codePg(){
@@ -387,13 +387,13 @@ function cardPg(){
 }
 function todays(){const act=st.odai.filter(o=>o.on);let h=0;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const out=[];const pool=[...act];while(out.length<4&&pool.length){h=(h*1103515245+12345)>>>0;out.push(pool.splice(h%pool.length,1)[0])}return out}
 function odaiPg(){
- const list=cat==='today'?todays():st.odai.filter(o=>o.on&&o.cat===cat);
+ const list=st.odai.filter(o=>o.on&&(cat==='all'||o.cat===cat));
  const pend=new Set(st.reqs.filter(r=>r.from===st.me&&r.status==='pending').map(r=>r.odai));
  const used=todayReqs(st.me).length;
  body.innerHTML=`<div class="pg">${mas('megaphone','right:2px;top:4px;width:62px')}
- <div class="h1">今日のお題</div>
- <div class="chips">${[['today','今日の4つ'],...Object.entries(CATS).map(([k,c])=>[k,c[0]])].map(c=>`<button class="chip ${cat===c[0]?'on':''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>
- ${list.map(o=>`<div class="od"><div class="oi">${IC[CATS[o.cat][1]]}</div><div><h3>${esc(o.title)}<span class="pt">${o.stamps}pt</span></h3><p>${IC.user}クリアには相手の承認が必要です</p></div><button class="go" data-try="${o.id}" ${pend.has(o.id)?'disabled':''}>${pend.has(o.id)?'承認待ち':'挑戦する ›'}</button></div>`).join('')||'<p class="cnt">このしゅるいのお題はいまありません</p>'}
+ <div class="h1">ミッションリスト</div>
+ <div class="chips">${[['all','すべて'],...Object.entries(CATS).map(([k,c])=>[k,c[0]])].map(c=>`<button class="chip ${cat===c[0]?'on':''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>
+ ${list.map(o=>`<div class="od"><div class="oi">${IC[CATS[o.cat][1]]}</div><div><h3>${esc(o.title)}<span class="pt">${o.stamps}pt</span></h3><p>${IC.user}クリアには相手の承認が必要です</p></div><button class="go" data-try="${o.id}" ${pend.has(o.id)?'disabled':''}>${pend.has(o.id)?'承認待ち':'挑戦する ›'}</button></div>`).join('')||'<p class="cnt">このしゅるいのミッションはいまありません</p>'}
  <p class="cnt">今日の挑戦 ${used} / ${st.set.cap} 回</p>
  </div>`;
 }
@@ -444,14 +444,14 @@ function claimSheet(){
 /* ---------- admin ---------- */
 let atab='claims';
 function admin(){
- const T=[['claims','景品の申請'],['odai','お題'],['pairs','つながり'],['people','社員'],['set','設定']];
+ const T=[['claims','景品の申請'],['odai','ミッション'],['pairs','つながり'],['people','社員'],['set','設定']];
  $('at').innerHTML=T.map(t=>`<button class="${atab===t[0]?'on':''}" data-at="${t[0]}">${t[1]}</button>`).join('');
  const ap=$('ap');
  if(atab==='claims'){const L=[...st.claims].reverse();ap.innerHTML=L.length?`<table class="stack"><thead><tr><th>社員</th><th>景品</th><th>ランク</th><th>状態</th><th></th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(U(c.uid).name)}</td><td>${PRIZES[c.rank][0]}</td><td>${RN[c.rank]}</td><td><span class="tag ${c.status==='申請中'?'y':'ok'}">${c.status}</span></td><td>${c.status==='申請中'?`<button class="sb" data-give="${c.id}">渡した</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p>まだ申請はありません。スマホ画面で景品を申請するとここに出ます。</p>'}
- if(atab==='odai'&&LIVE){ap.innerHTML=`<p>お題の追加・入れ替えは「お題リスト」スプレッドシートで行います。変更は数分でアプリに出ます。</p>${CFG.sheetUrl?`<p><a href="${esc(CFG.sheetUrl)}" target="_blank" rel="noopener">お題リストを開く</a></p>`:''}<table><thead><tr><th>しゅるい</th><th>お題</th><th class="n">ポイント</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat]?CATS[o.cat][0]:''}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td></tr>`).join('')}</tbody></table>`}
- else if(atab==='odai'){ap.innerHTML=`<table class="stack"><thead><tr><th>しゅるい</th><th>お題</th><th>ポイント</th><th>使う</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat][0]}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td><td><button class="sw2 ${o.on?'on':''}" data-tg="${o.id}" aria-label="使う・使わない"></button></td></tr>`).join('')}</tbody></table>
- <p style="color:#5b6478;font-size:13px;margin:12px 0 0">本番では、お題の追加・入れ替えは「お題リスト」のスプレッドシートで行います（ここはデモ用）。</p>
- <div class="addrow"><select id="nc">${Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c[0]}</option>`).join('')}</select><input id="nt" placeholder="新しいお題を入力"><button class="sb" data-addo>追加</button></div>`}
+ if(atab==='odai'&&LIVE){ap.innerHTML=`<p>ミッションの追加・入れ替えは「ミッションリスト」スプレッドシートで行います。変更は数分でアプリに出ます。</p>${CFG.sheetUrl?`<p><a href="${esc(CFG.sheetUrl)}" target="_blank" rel="noopener">ミッションリストを開く</a></p>`:''}<table><thead><tr><th>しゅるい</th><th>ミッション</th><th class="n">ポイント</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat]?CATS[o.cat][0]:''}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td></tr>`).join('')}</tbody></table>`}
+ else if(atab==='odai'){ap.innerHTML=`<table class="stack"><thead><tr><th>しゅるい</th><th>ミッション</th><th>ポイント</th><th>使う</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat][0]}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td><td><button class="sw2 ${o.on?'on':''}" data-tg="${o.id}" aria-label="使う・使わない"></button></td></tr>`).join('')}</tbody></table>
+ <p style="color:#5b6478;font-size:13px;margin:12px 0 0">本番では、ミッションの追加・入れ替えは「ミッションリスト」のスプレッドシートで行います（ここはデモ用）。</p>
+ <div class="addrow"><select id="nc">${Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c[0]}</option>`).join('')}</select><input id="nt" placeholder="新しいミッションを入力"><button class="sb" data-addo>追加</button></div>`}
  if(atab==='pairs'){const m={};st.reqs.filter(r=>r.status==='ok').forEach(r=>{const k=[r.from,r.to].sort().join('|');m[k]=(m[k]||0)+1});const L=Object.entries(m).sort((a,b)=>b[1]-a[1]);
   const talked=new Set(Object.keys(m).flatMap(k=>k.split('|')));const lone=st.users.filter(u=>!talked.has(u.id));
   ap.innerHTML=`<table><thead><tr><th>ふたり</th><th>部署</th><th class="n">回数</th></tr></thead><tbody>${L.map(([k,n])=>{const[a,b]=k.split('|');return `<tr><td>${esc(U(a).name)} ・ ${esc(U(b).name)}</td><td>${esc(U(a).dept)}${U(a).dept!==U(b).dept?' ↔ '+esc(U(b).dept):''}</td><td class="n">${n}</td></tr>`}).join('')}</tbody></table>
@@ -459,11 +459,11 @@ function admin(){
  if(atab==='people'){
   const rows=st.users.map(u=>{const ok=st.reqs.filter(r=>r.from===u.id&&r.status==='ok');const pt=stampsOf(u.id);const last=ok.map(r=>r.day).sort().pop()||'';const reg=LIVE?u.registered:u.reg;return {u,reg,n:ok.length,pt,last}}).sort((a,b)=>(b.reg-a.reg)||(b.pt-a.pt));
   const regN=rows.filter(r=>r.reg).length,clr=rows.reduce((a,r)=>a+r.n,0);
-  ap.innerHTML=`<p style="margin:0 0 10px"><b>登録 ${regN} / ${rows.length} 人</b>　・　お題クリア 合計 ${clr} 回</p>
+  ap.innerHTML=`<p style="margin:0 0 10px"><b>登録 ${regN} / ${rows.length} 人</b>　・　ミッションクリア 合計 ${clr} 回</p>
   <table class="stack"><thead><tr><th>社員</th><th>部署</th><th>登録</th><th>合言葉</th><th class="n">クリア</th><th class="n">ポイント</th><th>ランク</th><th>最後のクリア</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.u.name)}</td><td>${esc(r.u.dept)}</td><td>${r.reg?`<span class="tag ok">登録ずみ</span>`:'<span class="tag y">まだ</span>'}</td><td>${r.reg?'':`<b style="font-family:monospace;font-size:15px;letter-spacing:.08em">${esc(r.u.code||'')}</b>`}</td><td class="n">${r.n} 回</td><td class="n">${r.pt}</td><td>${r.reg?RN[rankOf(r.pt)]:''}</td><td>${r.last?esc(r.last.slice(5).replace('-','/')):''}</td><td>${r.reg?`<button class="sb g" data-unlink="${esc(r.u.id)}">登録を解除</button>`:`<button class="sb g" data-regen="${esc(r.u.id)}">合言葉を作り直す</button>`}</td></tr>`).join('')}</tbody></table>
   <div class="addrow"><input id="en" placeholder="名前（例：山田 太郎）"><input id="ed" placeholder="部署" style="flex:0 1 140px"><button class="sb" data-adde>社員を追加（合言葉を発行）</button></div>
   <p style="color:#5b6478;font-size:13px">合言葉は本人に直接伝えてください。登録を解除すると新しい合言葉が出ます（機種変更のときなど）。</p>`}
- if(atab==='set'){ap.innerHTML=`<div class="set"><label>はじまる日<input type="date" id="s1" value="${st.set.start}"></label><label>おわる日<input type="date" id="s2" value="${st.set.end}"></label><label>ランクアップに必要なポイント<input type="number" min="1" max="30" id="s3" value="${st.set.per}"></label><label>1日に挑戦できる回数<input type="number" min="1" max="10" id="s4" value="${st.set.cap}"></label></div><div class="addrow"><button class="sb" data-saveset>保存する</button></div><p style="color:#5b6478;font-size:13px">同じ相手には1日1回まで。「はじめまして」のお題はスタンプ2個。</p>`}
+ if(atab==='set'){ap.innerHTML=`<div class="set"><label>はじまる日<input type="date" id="s1" value="${st.set.start}"></label><label>おわる日<input type="date" id="s2" value="${st.set.end}"></label><label>ランクアップに必要なポイント<input type="number" min="1" max="30" id="s3" value="${st.set.per}"></label><label>1日に挑戦できる回数<input type="number" min="1" max="10" id="s4" value="${st.set.cap}"></label></div><div class="addrow"><button class="sb" data-saveset>保存する</button></div><p style="color:#5b6478;font-size:13px">同じ相手には1日1回まで。「はじめまして」のミッションはスタンプ2個。</p>`}
 }
 
 /* ---------- events ---------- */
@@ -488,7 +488,7 @@ document.addEventListener('click',e=>{
  else if('claim' in d){claimSheet()}
  else if('doclaim' in d){close();run(()=>act.claim(),'景品を申請しました')}
  else if(t.id==='toAdmin'){const a=$('admin');a.hidden=!a.hidden;t.classList.toggle('on',!a.hidden);if(!a.hidden){admin();a.scrollIntoView({behavior:'smooth'})}}
- else if(t.id==='reset'){st=seed();save();tab='card';cat='today';close();render();if(!$('admin').hidden)admin();toast('最初の状態にもどしました')}
+ else if(t.id==='reset'){st=seed();save();tab='card';cat='all';close();render();if(!$('admin').hidden)admin();toast('最初の状態にもどしました')}
  else if(d.at){atab=d.at;admin()}
  else if(d.give){run(()=>act.give(d.give))}
  else if(d.tg){run(()=>act.toggleOdai(d.tg))}
