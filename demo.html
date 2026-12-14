@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BizLab スタンプラリー（デモ）</title>
+<meta name="robots" content="noindex">
+<meta name="claude:search" content="社内コミュニケーション用スタンプラリーの動くデモ。LINEミニアプリを想定したスマホ画面で、最初に3種類のデザインから選び、ミッションに挑戦して相手の承認をもらうとスタンプがたまり、ランクアップで景品を申請できる。社員の切り替えと事務用の管理画面つき。">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;700;900&family=Zen+Maru+Gothic:wght@500;700;900&family=M+PLUS+1:wght@600;800;900&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 社内向けの明るいミニアプリ。言葉は短く。
+   IDEA: LINEの中で開くスタンプカード。スマホ1台がそのまま主役。
+   PICTURE: 中央のスマホ画面（3デザイン切替）、外側にデモ操作と管理画面。
+   COLOUR and TYPE: デザインごと（ビジネス青／マスコットのミント／スポーツのオレンジ×紺）。
+   LAYOUT: 上にデモ操作バー、中央にスマホ、管理画面は全幅のパネル。 */
+:root{color-scheme:light;--page:#eef1f6;--pink:#232836}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--page);color:var(--pink);font:15px/1.5 "Noto Sans JP",sans-serif;overflow-x:clip}
+button{font:inherit;cursor:pointer;border:0;background:none;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #6aa0ff;outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.demo{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:center;padding:14px 16px;background:#232836;color:#fff;font-size:14px}
+.demo b{font-weight:700}
+.demo select,.demo button{min-height:40px;border-radius:10px;padding:0 14px;font-size:15px}
+.demo select{border:0;background:#fff;color:#232836}
+.demo button{background:#3a4256;color:#fff}
+.demo button.on{background:#fff;color:#232836}
+.demo small{opacity:.7}
+.stage{display:grid;place-items:center;padding:24px 12px 40px}
+</style>
+<div class="demo">
+ <span><b>デモ</b>　いま使っている人：</span>
+ <select id="who" aria-label="使う社員を切り替え"></select>
+ <button id="toAdmin">管理画面（事務）</button>
+ <button id="reset">最初からやり直す</button>
+ <small>社員名・数字はサンプルです</small>
+</div>
+
+<style>
+.phone{width:min(400px,100%);height:min(820px,calc(100vh - 110px));min-height:640px;border-radius:44px;background:#111;padding:10px;box-shadow:0 30px 60px -30px rgba(20,30,60,.5)}
+.scr{position:relative;height:100%;border-radius:36px;overflow:hidden;background:var(--bg);color:var(--ink);font-family:var(--font);display:flex;flex-direction:column}
+.lbar{flex:none;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 14px;background:#fff;color:#111;font-size:14px;border-bottom:1px solid #e6e6e6;font-family:"Noto Sans JP",sans-serif}
+.lbar .x{font-size:20px;width:32px}
+.lbar .ttl{font-weight:700}
+.lbar .r{display:flex;gap:2px}
+.ib{position:relative;width:40px;height:40px;display:grid;place-items:center;border-radius:50%}
+.ib svg{width:22px;height:22px}
+.ib .dot{position:absolute;top:4px;right:2px;min-width:18px;height:18px;border-radius:9px;background:#ff3b30;color:#fff;font-size:11px;font-weight:700;display:grid;place-items:center;padding:0 4px}
+.body{flex:1;overflow-y:auto;overflow-x:hidden;position:relative}
+.tabs{flex:none;display:grid;grid-template-columns:repeat(3,1fr);gap:6px;padding:8px 10px 12px;background:var(--card);border-top:1px solid var(--line)}
+.tab{display:grid;justify-items:center;gap:2px;font-size:12px;font-weight:700;padding:7px 0;border-radius:14px;color:var(--sub)}
+.tab svg{width:22px;height:22px}
+.tab.on{background:var(--tabon);color:var(--tabonink)}
+.pg{padding:16px 16px 28px;position:relative}
+</style>
+<div class="stage"><div class="phone"><div class="scr" id="scr" data-t="biz">
+ <div class="lbar"><span class="x" aria-hidden="true">×</span><span class="ttl">BizLab スタンプラリー</span><span class="r"><button class="ib" id="bell" aria-label="届いた確認"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 16V11a6 6 0 1 1 12 0v5l2 2H4z"/><path d="M10 20a2 2 0 0 0 4 0"/></svg><span class="dot" id="bellN" hidden></span></button><button class="ib" id="gear" aria-label="デザインの変更"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/></svg></button></span></div>
+ <div class="body" id="body"></div>
+ <nav class="tabs" id="tabs"></nav>
+ <div class="sheet-wrap" id="sheetWrap" hidden><div class="sheet" id="sheet"></div></div>
+ <div class="toast" id="toast" hidden></div>
+</div></div></div>
+
+<style>
+/* themes */
+.scr[data-t=biz]{--bg:#f4f7fb;--card:#fff;--ink:#16213a;--sub:#5b6478;--acc:#1565d8;--acc2:#e8f1fd;--line:#e3e8f0;--tabon:#e3eefc;--tabonink:#1565d8;--font:"Noto Sans JP",sans-serif;--tfont:"Noto Sans JP",sans-serif;--tsk:0deg;--btn:#1565d8;--btnink:#fff;--empty:#c9ced8}
+.scr[data-t=mascot]{--bg:#effaf4;--card:#fffdf6;--ink:#4a3a33;--sub:#7d6e66;--acc:#3aa886;--acc2:#e0f4ec;--line:#cfe9dd;--tabon:#3aa886;--tabonink:#fff;--font:"Zen Maru Gothic",sans-serif;--tfont:"Zen Maru Gothic",sans-serif;--tsk:0deg;--btn:#45b392;--btnink:#fff;--empty:#cfd6d2}
+.scr[data-t=sports]{--bg:#f6f7f9;--card:#fff;--ink:#13254a;--sub:#566078;--acc:#ff6a13;--acc2:#fff0e6;--line:#e2e5ec;--tabon:#ff6a13;--tabonink:#fff;--font:"Noto Sans JP",sans-serif;--tfont:"M PLUS 1",sans-serif;--tsk:-8deg;--btn:linear-gradient(180deg,#ff8a2b,#ff5e0e);--btnink:#fff;--empty:#c8ccd4}
+.scr[data-t=mascot] .body{background:radial-gradient(circle at 15% 8%,#fff 0 40px,transparent 41px),radial-gradient(circle at 85% 4%,#fff 0 50px,transparent 51px),var(--bg)}
+.scr[data-t=sports] .body{background:linear-gradient(160deg,transparent 0 8%,#13254a 8% 9.5%,transparent 9.5% 11%,#ff6a13 11% 12.5%,transparent 12.5%) no-repeat,repeating-linear-gradient(135deg,#f6f7f9 0 14px,#f1f3f6 14px 28px)}
+.h1{font-family:var(--tfont);font-weight:900;font-size:30px;line-height:1.15;text-align:center;margin:6px 0 14px;transform:skewX(var(--tsk));color:var(--ink)}
+.scr[data-t=mascot] .h1{background:#fff;border:3px solid var(--line);border-radius:40px;padding:10px 12px;color:#5a4638}
+.scr[data-t=biz] .h1{font-style:italic}
+.h1 .crown{display:block;margin:0 auto 2px;width:34px;height:24px}
+.h2{display:flex;align-items:center;gap:10px;justify-content:center;font-weight:900;font-size:17px;margin:18px 0 10px}
+.h2::before,.h2::after{content:"";flex:1;height:2px;background:var(--line)}
+.scr[data-t=sports] .h2{background:#13254a;color:#fff;transform:skewX(-10deg);padding:6px 12px;border-radius:4px}
+.scr[data-t=sports] .h2::before,.scr[data-t=sports] .h2::after{display:none}
+.scr[data-t=mascot] .h2{background:var(--acc2);border-radius:20px;padding:6px 12px;color:#3d6e5d}
+.scr[data-t=mascot] .h2::before,.scr[data-t=mascot] .h2::after{display:none}
+.mas{position:absolute;width:74px;pointer-events:none;display:none;filter:drop-shadow(0 3px 4px rgba(0,0,0,.08))}
+.scr[data-t=mascot] .mas{display:block}
+</style>
+
+<style>
+/* card screen */
+.rankrow{display:grid;grid-template-columns:112px 1fr;gap:12px;align-items:center}
+.medal{width:112px;height:120px;position:relative}
+.medal svg{width:100%;height:100%}
+.nxt{font-size:13px;font-weight:700}
+.bar{height:14px;border-radius:7px;background:var(--line);overflow:hidden;margin:6px 0}
+.bar i{display:block;height:100%;background:var(--acc);border-radius:7px;transition:width .6s}
+.scr[data-t=sports] .bar i{background:linear-gradient(90deg,#ff8a2b,#ff5e0e)}
+.left{text-align:right;font-weight:700}
+.left b{font-size:34px;color:var(--acc);font-family:var(--tfont);margin:0 4px;font-style:italic}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;padding:6px 8px}
+.scr[data-t=sports] .grid,.scr[data-t=mascot] .grid{background:var(--card);border:2px solid var(--line);border-radius:18px;padding:14px}
+.scr[data-t=sports] .grid{border-color:#ffb27f}
+.slot{aspect-ratio:1;display:grid;place-items:center;border-radius:50%;position:relative}
+.scr[data-t=sports] .slot{border-radius:12px;background:#fff;border:1px solid var(--line)}
+.slot svg,.slot img{width:84%;height:84%}
+.slot.new{animation:pon .7s cubic-bezier(.2,1.6,.4,1) both}
+@keyframes pon{0%{transform:scale(2.2) rotate(-20deg);opacity:0}100%{transform:none;opacity:1}}
+.cnt{text-align:center;color:var(--sub);font-size:13px;margin-top:10px}
+.banner{display:flex;gap:10px;align-items:center;background:var(--card);border:2px solid var(--acc);border-radius:14px;padding:10px 12px;margin-bottom:12px;font-size:14px;width:100%;text-align:left}
+.banner b{color:var(--acc)}
+.banner svg{width:26px;height:26px;flex:none;color:var(--acc)}
+.pend{font-size:13px;color:var(--sub);text-align:center;margin-top:8px}
+</style>
+
+<style>
+/* odai */
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 10px;scrollbar-width:none}
+.chip{flex:none;min-height:36px;padding:0 14px;border-radius:18px;background:var(--card);border:1px solid var(--line);font-size:13px;font-weight:700;color:var(--sub)}
+.chip.on{background:var(--acc);border-color:var(--acc);color:#fff}
+.od{display:grid;grid-template-columns:52px 1fr auto;gap:10px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px;margin-bottom:10px;box-shadow:0 2px 6px rgba(20,30,60,.04)}
+.scr[data-t=mascot] .od{border:2px solid var(--line);border-radius:22px}
+.oi{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:var(--acc2);color:var(--acc)}
+.scr[data-t=sports] .oi{background:var(--acc);color:#fff;border-radius:8px;transform:skewX(-8deg)}
+.scr[data-t=mascot] .oi{border-radius:50%;background:#7cc9ad;color:#fff}
+.oi svg{width:28px;height:28px}
+.od h3{margin:0;font-size:16px;line-height:1.3;font-weight:900}
+.od p{margin:4px 0 0;font-size:11.5px;color:var(--sub);display:flex;align-items:center;gap:4px}
+.od p svg{width:13px;height:13px}
+.go{min-height:36px;padding:0 12px;border-radius:18px;background:var(--btn);color:var(--btnink);font-weight:900;font-size:13px;white-space:nowrap}
+.go[disabled]{background:var(--line);color:var(--sub)}
+.pt{display:inline-block;font-size:11px;font-weight:700;color:var(--acc);background:var(--acc2);border-radius:8px;padding:0 6px;margin-left:4px;vertical-align:2px}
+.more{width:100%;min-height:44px;border-radius:14px;border:2px dashed var(--line);color:var(--sub);font-weight:700}
+</style>
+
+<style>
+/* rank */
+.sec{background:var(--line);border-radius:8px;padding:5px 12px;font-weight:900;font-size:14px;margin:14px 0 10px}
+.scr[data-t=sports] .sec{background:#13254a;color:#fff;transform:skewX(-10deg)}
+.scr[data-t=mascot] .sec{background:var(--acc);color:#fff;border-radius:20px;text-align:center}
+.ladder{display:grid;grid-template-columns:repeat(5,1fr);gap:2px;text-align:center;font-size:10.5px;font-weight:900}
+.ladder div{padding:6px 0;border-radius:10px;position:relative}
+.ladder div.me{background:var(--acc2);outline:2px solid var(--acc)}
+.ladder svg{width:36px;height:28px;display:block;margin:0 auto 2px}
+.ladder small{display:block;font-weight:700;color:var(--sub);font-size:10px}
+.prz{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.pz{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 8px;text-align:center;font-size:13px;font-weight:900;position:relative}
+.pz svg{width:34px;height:34px;color:var(--acc);display:block;margin:0 auto 4px}
+.pz small{display:block;color:var(--sub);font-weight:700;font-size:11px}
+.pz .st{position:absolute;top:6px;right:6px;font-size:10px;border-radius:6px;padding:1px 6px;background:var(--acc2);color:var(--acc)}
+.pz.lock{opacity:.5}
+.big{display:flex;gap:8px;align-items:center;justify-content:center;width:100%;min-height:54px;border-radius:30px;background:var(--btn);color:var(--btnink);font-weight:900;font-size:17px;margin-top:16px;box-shadow:0 6px 14px -8px rgba(0,0,0,.4)}
+.big svg{width:22px;height:22px}
+.big[disabled]{background:var(--line);color:var(--sub);box-shadow:none}
+</style>
+
+<style>
+/* sheet, toast, onboarding */
+.sheet-wrap{position:absolute;inset:44px 0 0;background:rgba(10,15,30,.45);display:flex;align-items:flex-end;z-index:5}
+.sheet-wrap[hidden],.toast[hidden],.ib .dot[hidden],.demo[hidden]{display:none}
+.sheet{width:100%;max-height:88%;overflow-y:auto;background:var(--card);border-radius:22px 22px 0 0;padding:18px 16px 22px;animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheet h3{margin:0 0 4px;font-size:18px;font-weight:900}
+.sheet .s{color:var(--sub);font-size:13px;margin:0 0 12px}
+.sheet input{width:100%;min-height:44px;border-radius:12px;border:1px solid var(--line);padding:0 12px;font-size:16px;margin-bottom:8px;background:var(--bg);color:var(--ink)}
+.pp{display:flex;justify-content:space-between;align-items:center;width:100%;min-height:48px;padding:0 12px;border-radius:12px;text-align:left;border:1px solid transparent}
+.pp:hover{background:var(--acc2)}
+.pp.sel{border-color:var(--acc);background:var(--acc2)}
+.pp small{color:var(--sub);font-size:12px}
+.pp[disabled]{opacity:.4;cursor:not-allowed}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.btn2{min-height:48px;border-radius:24px;font-weight:900;background:var(--line);color:var(--ink)}
+.btn2.p{background:var(--btn);color:var(--btnink)}
+.btn2[disabled]{opacity:.45}
+.warn{font-size:12.5px;color:#c2410c;min-height:18px;margin-top:6px}
+.req{border:1px solid var(--line);border-radius:14px;padding:12px;margin-bottom:10px}
+.req p{margin:0 0 8px;font-size:14px}
+.toast{position:absolute;left:50%;bottom:92px;transform:translateX(-50%);background:#16213a;color:#fff;border-radius:22px;padding:10px 18px;font-size:14px;font-weight:700;white-space:nowrap;z-index:9;animation:up .25s}
+.ob{padding:18px 16px 28px}
+.ob h2{font-size:22px;font-weight:900;text-align:center;margin:8px 0 4px;font-family:"Noto Sans JP"}
+.ob>p{text-align:center;color:#5b6478;font-size:13px;margin:0 0 16px}
+.tc{display:grid;grid-template-columns:76px 1fr;gap:12px;align-items:center;width:100%;text-align:left;border-radius:18px;padding:12px;margin-bottom:12px;border:3px solid transparent;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)}
+.tc.sel{border-color:#232836}
+.tc .sw{width:76px;height:76px;border-radius:16px;display:grid;place-items:center}
+.tc .sw svg,.tc .sw img{width:58px;height:58px}
+.tc b{font-size:16px;display:block}
+.tc span{font-size:12.5px;color:#5b6478}
+.namesel{width:100%;min-height:46px;border-radius:12px;border:1px solid #d9dee8;padding:0 12px;font-size:16px;margin-bottom:16px;background:#fff}
+</style>
+
+<style>
+.admin{max-width:1100px;margin:0 auto;padding:0 16px 60px}
+.admin[hidden]{display:none}
+.admin h2{font-size:26px;margin:24px 0 4px}
+.admin>p{margin:0 0 16px;color:#5b6478}
+.at{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+.at button{min-height:42px;padding:0 16px;border-radius:21px;background:#fff;border:1px solid #d9dee8;font-weight:700}
+.at button.on{background:#232836;color:#fff;border-color:#232836}
+.panel{background:#fff;border-radius:16px;padding:16px;box-shadow:0 2px 10px rgba(0,0,0,.04)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:10px 8px;border-bottom:1px solid #eef0f4;vertical-align:middle}
+th{font-size:12.5px;color:#5b6478}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+.sb{min-height:36px;padding:0 14px;border-radius:10px;background:#1565d8;color:#fff;font-weight:700;font-size:13px}
+.sb.g{background:#eef0f4;color:#232836}
+.tag{font-size:12px;border-radius:8px;padding:2px 8px;background:#eef0f4;white-space:nowrap}
+.tag.y{background:#fff3d6;color:#8a5a00}.tag.ok{background:#e3f6ec;color:#17784e}
+.addrow{display:flex;flex-wrap:wrap;gap:8px;margin-top:14px}
+.addrow input,.addrow select{min-height:40px;border-radius:10px;border:1px solid #d9dee8;padding:0 10px;font-size:15px}
+.addrow input{flex:1 1 220px}
+.set{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px}
+.set label{display:grid;gap:4px;font-weight:700;font-size:14px}
+.set input{min-height:42px;border-radius:10px;border:1px solid #d9dee8;padding:0 10px;font-size:16px}
+.sw2{position:relative;width:46px;height:26px;border-radius:13px;background:#d9dee8}
+.sw2.on{background:#17a06a}
+.sw2::after{content:"";position:absolute;top:3px;left:3px;width:20px;height:20px;border-radius:50%;background:#fff;transition:left .2s}
+.sw2.on::after{left:23px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid #eef0f4}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:7em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:6.5em;margin-inline-start:-7em;color:#5b6478;font-size:12px}.stack td:empty{display:none}}
+</style>
+<section class="admin" id="admin" hidden>
+ <h2>管理画面（事務用）</h2>
+ <p>ミッションの入れ替え、景品の受け渡し、だれとだれが話したかを確認できます。</p>
+ <div class="at" id="at"></div>
+ <div class="panel" id="ap"></div>
+</section>
+
+<script>window.STAMP_CONFIG={liffId:"",apiUrl:"",anonKey:"",sheetUrl:""}</script>
+<script src="mascot.js"></script>
+<script>
+{
+/* ---------- icons ---------- */
+const S=(p,v='0 0 24 24')=>`<svg viewBox="${v}" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const IC={
+ lunch:S('<path d="M7 3v8M4 3v5a3 3 0 0 0 6 0V3M7 11v10M17 3c-2 2-2 6 0 8v10"/>'),
+ talk:S('<path d="M4 5h16v11H9l-5 4z"/><path d="M8 10.5h.01M12 10.5h.01M16 10.5h.01" stroke-width="3"/>'),
+ help:S('<rect x="3" y="5" width="18" height="12" rx="2"/><path d="M2 20h20"/>'),
+ heart:S('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.5A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'),
+ star:S('<path d="M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z"/>'),
+ team:S('<circle cx="8" cy="8" r="3"/><circle cx="16" cy="8" r="3"/><path d="M2 20c.5-4 3-6 6-6s5.5 2 6 6M10 20c.5-4 3-6 6-6s5.5 2 6 6"/>'),
+ user:S('<circle cx="12" cy="8" r="4"/><path d="M4 21c1-5 4-7 8-7s7 2 8 7"/>'),
+ card:S('<rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 3v3h6V3M9 11l2 2 4-4M9 17h6"/>'),
+ gift:S('<rect x="3" y="9" width="18" height="12" rx="1"/><path d="M2 9h20M12 9v12M12 9C9 3 5 5 8 9M12 9c3-6 7-4 4 0"/>'),
+ drink:S('<path d="M6 8h12l-1.5 13h-9zM5 8h14M12 8l2-5h3"/>'),
+ cake:S('<path d="M3 20h18L19 11 3 15zM3 15v5M12 8c0-2 2-3 2-5"/>'),
+ cal:S('<rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4M8 15l2 2 4-4"/>'),
+ flag:S('<path d="M5 21V4h11l-2 4 2 4H5"/>')
+};
+const crownSVG=(c='#f2b51d')=>`<svg class="crown" viewBox="0 0 48 34" aria-hidden="true"><path d="M4 28L7 7l10 9 7-13 7 13 10-9 3 21z" fill="${c}"/><rect x="4" y="28" width="40" height="5" rx="2" fill="${c}" opacity=".75"/></svg>`;
+const RC=['#b0753f','#9aa1ad','#e0aa18','#5fb0ef','#9a5be0'];
+const RN=['BRONZE','SILVER','GOLD','PLATINUM','CROWN'];
+const stampSVG={
+ biz:on=>`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#fff" stroke="${on?'#1565d8':'#c9ced8'}" stroke-width="4"/><path d="M20 33l8 8 17-18" fill="none" stroke="${on?'#1565d8':'#c9ced8'}" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/></svg>`,
+ sports:on=>`<svg viewBox="0 0 64 64"><path d="M20 38l-6 22 9-5 6 7 5-20zM44 38l6 22-9-5-6 7-5-20z" fill="${on?'#ff6a13':'#c8ccd4'}"/><circle cx="32" cy="27" r="20" fill="${on?'#f4bd2c':'#dfe2e8'}" stroke="${on?'#d18f0a':'#c8ccd4'}" stroke-width="3"/><circle cx="32" cy="27" r="14" fill="none" stroke="${on?'#fff2c2':'#f2f3f6'}" stroke-width="2"/><path d="M32 17l3 6.4 7 .9-5.1 4.8 1.3 6.9L32 32.6 25.8 36l1.3-6.9L22 24.3l7-.9z" fill="${on?'#fff4cc':'#fff'}"/></svg>`,
+ mascot:on=>MAS.face?`<img src="${MAS.face}" alt="" style="${on?'':'filter:grayscale(1) opacity(.35)'}">`:`<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="27" fill="#fff" stroke="${on?'#3aa886':'#cfd6d2'}" stroke-width="3"/><circle cx="32" cy="36" r="15" fill="${on?'#fffaf0':'#f1f3f2'}" stroke="${on?'#6b5245':'#cfd6d2'}" stroke-width="2"/><path d="M23 22l3-6 6 5 6-5 3 6z" fill="${on?'#f2c230':'#dfe3e1'}"/><circle cx="27" cy="35" r="1.8" fill="${on?'#4a3a33':'#c4cac7'}"/><circle cx="37" cy="35" r="1.8" fill="${on?'#4a3a33':'#c4cac7'}"/><path d="M29 40q3 3 6 0" stroke="${on?'#4a3a33':'#c4cac7'}" stroke-width="1.8" fill="none"/></svg>`
+};
+/* mascot images: filled in by mascot.js if present */
+const MAS=window.MASCOT||{};
+const medalSVG=(r)=>`<svg viewBox="0 0 120 130"><path d="M38 92l-12 34 18-8 10 12 8-34zM82 92l12 34-18-8-10 12-8-34z" fill="var(--acc)"/><circle cx="60" cy="58" r="50" fill="${RC[r]}"/><circle cx="60" cy="58" r="42" fill="#fff" opacity=".35"/><circle cx="60" cy="58" r="38" fill="${RC[r]}"/><path d="M42 50l6 5 6-11 6 11 6-11 6 11 6-5-3 16H45z" fill="#fff" opacity=".9"/><text x="60" y="82" text-anchor="middle" font-size="14" font-weight="900" fill="#fff" font-family="Noto Sans JP">${RN[r]}</text></svg>`;
+const THEMES={biz:['ビジネスシンプル','白と青ですっきり。チェックのスタンプ','#e8f1fd'],mascot:['マスコット','ふわふわキャラが応援。キャラの顔スタンプ','#e0f4ec'],sports:['スポーツ','オレンジと紺で元気に。メダルのスタンプ','#fff0e6']};
+
+/* ---------- data ---------- */
+const CATS={hajime:['はじめまして','team',2],thanks:['ありがとう','heart',1],help:['お手伝い','help',1],talk:['おしゃべり','talk',1],event:['イベント','cal',1],team:['チームで','flag',1],work:['仕事','star',1]};
+const OD0=[['talk','別の教育担当と10分話す',1,'any','partner'],['team','月の出社を5回以上する',2,'month','admin'],['event','ゲリラレースで賞金を取る',2,'once','admin'],['team','月に演者を3人以上呼ぶ',1,'month','admin'],['help','演者面接を見る',1,'month','admin'],
+['work','月にスタッフを5人以上呼ぶ',1,'month','admin'],['work','月に演者を5人以上呼ぶ',2,'month','admin'],['work','月に質問会３人以上',2,'month','admin'],['work','月初MTGに参加',1,'month','admin'],['work','給料MTGに参加',1,'month','admin'],['work','月の出社を10回以上する',2,'month','admin']];
+const REP={any:'',month:'月1回',once:'1回だけ'};
+const U0=[['u1','佐藤 はるか','事務'],['u2','鈴木 たくみ','人材'],['u3','高橋 みお','人材'],['u4','田中 りょう','営業'],['u5','伊藤 さき','教育'],['u6','渡辺 けんと','営業'],['u7','山本 ゆい','事務'],['u8','中村 そうた','教育'],['u9','小林 あや','人材'],['u10','加藤 だいき','営業']];
+const CODES=['K7PM2Q','R4XH9C','T8WN3F','M2QJ6Z','H9VD4K','P3CY7R','W6TB2N','D5RK8M','Q4NH7X','Z8GP3J'];
+const genCode=()=>{const A='ABCDEFGHJKMNPQRSTUVWXYZ23456789';let c='';const r=new Uint32Array(6);crypto.getRandomValues(r);r.forEach(x=>c+=A[x%A.length]);return c};
+const PRIZES=[null,['ドリンク券','drink','カフェ・コンビニで使える'],['スイーツ券','cake','おやつ1つ'],['ランチ券','lunch','ランチ1回'],['ギフト券','gift','特別賞']];
+const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function seed(){
+ const od=OD0.map((o,i)=>({id:'m'+String(i+1).padStart(2,'0'),cat:o[0],title:o[1],stamps:o[2],on:true,rep:o[3],by:o[4]}));
+ const r=(f,t,o,d,s)=>({id:'r'+Math.random().toString(36).slice(2,8),from:f,to:t,odai:o,day:d,status:s});
+ return {v:1,users:U0.map((u,i)=>({id:u[0],name:u[1],dept:u[2],code:CODES[i],reg:i<7,regAt:i<7?ago(12-i):''})),me:'u1',theme:{},odai:od,
+  reqs:[r('u1','u2','m01',ago(6),'ok'),r('u1',null,'m02',ago(3),'ok'),r('u1',null,'m09',ago(9),'ok'),r('u1',null,'m10',ago(5),'ok'),r('u1','u4','m01',ago(2),'ok'),r('u1',null,'m06',ago(1),'ok'),r('u1',null,'m03',ago(1),'ok'),r('u3','u1','m01',today(),'pending'),r('u4',null,'m04',today(),'pending'),r('u6',null,'m11',today(),'pending'),r('u2','u3','m01',ago(2),'ok'),r('u2',null,'m09',ago(9),'ok'),r('u2',null,'m07',ago(1),'ok'),r('u3',null,'m09',ago(9),'ok'),r('u3',null,'m02',ago(2),'ok'),r('u4','u9','m01',ago(1),'ok'),r('u5',null,'m10',ago(5),'ok'),r('u5',null,'m08',ago(1),'ok'),r('u7',null,'m09',ago(9),'ok')],
+  claims:[],seen:{},set:{per:9,cap:0,start:'',end:''}};
+}
+let st;
+const CFG=window.STAMP_CONFIG||{};
+const LIVE=!!(CFG.liffId&&CFG.apiUrl);
+const KEY='bizlab-stamp-demo-v5';
+if(!LIVE){try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!st||st.v!==1)st=seed();}
+const save=()=>{if(LIVE){try{localStorage.setItem('bizlab-stamp-seen',JSON.stringify(st.seen))}catch(e){}return}try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
+/* ---------- live: LINE + Supabase ---------- */
+let idToken='',ME=null;
+async function call(action,data={}){
+ const r=await fetch(CFG.apiUrl,{method:'POST',headers:Object.assign({'Content-Type':'application/json'},CFG.anonKey?{'Authorization':'Bearer '+CFG.anonKey,'apikey':CFG.anonKey}:{}),body:JSON.stringify({action,idToken,...data})});
+ const j=await r.json().catch(()=>({error:'通信エラー'}));
+ if(!r.ok||j.error)throw new Error(j.error||'通信エラー');
+ return j;
+}
+async function load(){
+ const j=await call('bootstrap');
+ ME=j.me;
+ let seen={};try{seen=JSON.parse(localStorage.getItem('bizlab-stamp-seen'))||{}}catch(e){}
+ st={v:1,users:j.employees,me:ME?ME.id:null,theme:ME&&ME.theme?{[ME.id]:ME.theme}:{},odai:j.odai,reqs:j.reqs,claims:j.claims,seen,set:j.set};
+}
+/* actions: same names in demo and live */
+const act=LIVE?{
+ setTheme:async t=>{await call('setTheme',{theme:t});await load()},
+ send:async(to,odai)=>{await call('send',{to,odai});await load()},
+ decide:async(id,ok)=>{await call('decide',{id,ok});await load()},
+ claim:async()=>{await call('claim');await load()},
+ give:async id=>{await call('give',{id});await load()},
+ saveSet:async v=>{await call('saveSettings',v);await load()},
+ addEmp:async(name,dept)=>{await call('addEmployee',{name,dept});await load()},
+ register:async code=>{await call('register',{code});await load()},
+ regen:async id=>{await call('regenCode',{id});await load()},
+ toggleOdai:async()=>{},addOdai:async()=>{}
+}:{
+ setTheme:async t=>{st.theme[st.me]=t;save()},
+ send:async(to,odai)=>{const o=O(odai),used=todayReqs(st.me),k=stateOf(o,st.me);if(k==='pend')throw new Error('このミッションは承認待ちです');if(k)throw new Error('もうクリアしています');if(st.set.cap>0&&used.length>=st.set.cap)throw new Error('今日はもう上限です');if(o.by==='admin')to=null;else if(used.some(r=>r.to===to))throw new Error('今日はもう送りました');st.reqs.push({id:'r'+Date.now().toString(36),from:st.me,to,odai,day:today(),status:'pending'});save()},
+ decide:async(id,ok)=>{const r=st.reqs.find(x=>x.id===id);r.status=ok?'ok':'ng';save()},
+ claim:async()=>{const r=rankOf(stampsOf(st.me));[1,2,3,4].filter(k=>k<=r&&!st.claims.some(c=>c.uid===st.me&&c.rank===k)).forEach(k=>st.claims.push({id:'c'+Date.now().toString(36)+k,uid:st.me,rank:k,status:'申請中'}));save()},
+ give:async id=>{st.claims.find(c=>c.id===id).status='受け取り済み';save()},
+ saveSet:async v=>{st.set=v;save()},
+ addEmp:async(name,dept)=>{st.users.push({id:'u'+Date.now().toString(36),name,dept,code:genCode(),reg:false,regAt:''});save()},
+ register:async code=>{const u=U(st.me);if(String(code).toUpperCase().replace(/[^A-Z0-9]/g,'')!==u.code)throw new Error('合言葉がちがいます');u.reg=true;u.regAt=today();save()},
+ regen:async id=>{const u=U(id);u.code=genCode();u.reg=false;u.regAt='';delete st.theme[id];save()},
+ toggleOdai:async id=>{const o=O(id);o.on=!o.on;save()},
+ addOdai:async(c,v)=>{st.odai.push({id:'m'+Date.now().toString(36),cat:c,title:v,stamps:1,on:true,rep:'any',by:'partner'});save()}
+};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const U=id=>st.users.find(u=>u.id===id)||{name:'?',dept:''};
+const O=id=>st.odai.find(o=>o.id===id)||{title:'?',stamps:1,cat:'talk'};
+const stampsOf=uid=>st.reqs.filter(r=>r.from===uid&&r.status==='ok').reduce((a,r)=>a+(r.stamps||O(r.odai).stamps),0);
+const rankOf=n=>Math.min(4,Math.floor(n/st.set.per));
+const isAdm=()=>LIVE?!!(ME&&ME.is_admin):st.me==='u1';
+const inboxOf=me=>st.reqs.filter(r=>r.status==='pending'&&(r.to===me||(r.to==null&&isAdm()&&r.from!==me)));
+const ym=()=>today().slice(0,7);
+function stateOf(o,uid){const mine=st.reqs.filter(r=>r.from===uid&&r.odai===o.id);if(mine.some(r=>r.status==='pending'))return 'pend';const ok=mine.filter(r=>r.status==='ok');if(o.rep==='once'&&ok.length)return 'done';if(o.rep==='month'&&ok.some(r=>String(r.day).slice(0,7)===ym()))return 'month';return ''}
+const todayReqs=uid=>st.reqs.filter(r=>r.from===uid&&r.day===today()&&r.status!=='ng');
+
+/* ---------- ui ---------- */
+const $=id=>document.getElementById(id);
+const scr=$('scr'),body=$('body');
+let tab='card',cat='all',showAll=false;
+function toast(t){const e=$('toast');e.textContent=t;e.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>e.hidden=true,2200)}
+function mas(kind,style){const src=MAS[kind];return src?`<img class="mas" src="${src}" alt="" style="${style}">`:''}
+function render(){
+ if(LIVE){const bar=document.querySelector('.demo');if(ME&&ME.is_admin){if(!$('toAdmin').dataset.live){bar.innerHTML='<button id="toAdmin" data-live="1">管理画面（事務）</button>'}bar.hidden=false}else bar.hidden=true}
+ if(LIVE&&!ME)return codePg();
+ const me=st.me,th=st.theme[me];
+ if(!LIVE&&$('who'))$('who').innerHTML=st.users.map(u=>`<option value="${u.id}" ${u.id===me?'selected':''}>${esc(u.name)}（${esc(u.dept)}）${u.reg?'':'・未登録'}</option>`).join('');
+ if(!LIVE&&!U(me).reg){$('bellN').hidden=true;return codePg()}
+ const inbox=inboxOf(me).length;
+ $('bellN').hidden=!inbox;$('bellN').textContent=inbox;
+ if(!th){scr.dataset.t='biz';$('tabs').hidden=true;return onboard()}
+ scr.dataset.t=th;$('tabs').hidden=false;
+ $('tabs').innerHTML=[['card','スタンプカード',IC.user],['odai','ミッションリスト',IC.card],['rank','ランクと景品',IC.gift]].map(t=>`<button class="tab ${tab===t[0]?'on':''}" data-tab="${t[0]}">${t[2]}${t[1]}</button>`).join('');
+ ({card:cardPg,odai:odaiPg,rank:rankPg})[tab]();
+}
+function codePg(){
+ $('tabs').hidden=true;scr.dataset.t='biz';
+ body.innerHTML=`<div class="ob"><h2>はじめまして</h2><p>事務からもらった「合言葉」を入れてください（最初の1回だけ）</p>
+ <input class="namesel" id="cd" placeholder="例：K7PM2Q" autocomplete="off" autocapitalize="characters" maxlength="12" style="text-align:center;font-size:22px;letter-spacing:.15em;font-weight:700">
+ <button class="big" style="--btn:#232836;--btnink:#fff" data-code>登録する</button>
+ <p style="margin-top:14px">合言葉がわからないときは事務に聞いてください</p>
+ ${LIVE?'':'<p style="color:#c2410c">デモ：この人の合言葉は管理画面の「社員」で見られます</p>'}</div>`;
+}
+function onboard(sel){
+ const me=U(st.me);
+ body.innerHTML=`<div class="ob"><h2>デザインを選んでください</h2><p>あとから右上の歯車で変えられます</p>
+ ${Object.entries(THEMES).map(([k,t])=>`<button class="tc ${sel===k?'sel':''}" data-pick="${k}"><span class="sw" style="background:${t[2]}">${stampSVG[k](true)}</span><span><b>${t[0]}</b><span>${t[1]}</span></span></button>`).join('')}
+ <button class="big" style="--btn:#232836;--btnink:#fff" data-start ${sel?'':'disabled'}>${esc(me.name)}さんではじめる</button></div>`;
+ body.dataset.sel=sel||'';
+}
+function cardPg(){
+ const n=stampsOf(st.me),r=rankOf(n),per=st.set.per,inCard=r>=4?per:n-r*per,left=per-inCard;
+ const seen=st.seen[st.me]||0,fresh=Math.max(0,n-seen);
+ const inbox=inboxOf(st.me);
+ const mine=st.reqs.filter(x=>x.from===st.me&&x.status==='pending');
+ const slots=Array.from({length:9},(_,i)=>{const on=i<Math.min(inCard,9);const isNew=on&&i>=inCard-fresh&&fresh>0;return `<div class="slot ${isNew?'new':''}" style="${isNew?'animation-delay:'+(i-(inCard-fresh))*.25+'s':''}">${stampSVG[scr.dataset.t](on)}</div>`});
+ const g=per===9?slots:Array.from({length:Math.max(per,1)},(_,i)=>`<div class="slot">${stampSVG[scr.dataset.t](i<inCard)}</div>`);
+ body.innerHTML=`<div class="pg">${mas('cheer','right:4px;top:6px;width:64px')}
+ <div class="h1">${crownSVG()}BizLab<br>スタンプラリー</div>
+ ${inbox.length?`<button class="banner" data-inbox>${IC.talk}<span><b>${esc(U(inbox[0].from).name)}さん</b>から確認が届いています${inbox.length>1?`（ほか${inbox.length-1}件）`:''}</span></button>`:''}
+ <div class="rankrow"><div class="medal">${medalSVG(r)}</div><div><div class="nxt">${r>=4?'最高ランク達成！':`次のランク（${RN[r+1]}）まで`}</div><div class="bar"><i style="width:${r>=4?100:inCard/per*100}%"></i></div><div class="left">${r>=4?'おめでとう':`あと<b>${left}</b>pt`}</div></div></div>
+ <div class="h2">スタンプカード</div>${mas('happy','left:-6px;top:300px;width:70px')}
+ <div class="grid" style="grid-template-columns:repeat(${per<=4?per:3},1fr)">${g.join('')}</div>
+ <div class="cnt">これまで 合計 ${n} ポイント　／　${st.set.per}ポイントでランクアップ</div>
+ ${mine.length?`<div class="pend">承認待ち ${mine.length} 件（${mine.map(x=>x.to?esc(U(x.to).name)+'さん':'事務').join('、')}）</div>`:''}
+ </div>`;
+ if(fresh>0){st.seen[st.me]=n;save();if(seen>0||fresh<n)toast(`${fresh} ポイントふえました！`)}
+ else if(!st.seen[st.me]){st.seen[st.me]=n;save()}
+}
+function todays(){const act=st.odai.filter(o=>o.on);let h=0;for(const c of today())h=(h*31+c.charCodeAt(0))>>>0;const out=[];const pool=[...act];while(out.length<4&&pool.length){h=(h*1103515245+12345)>>>0;out.push(pool.splice(h%pool.length,1)[0])}return out}
+function odaiPg(){
+ const act=st.odai.filter(o=>o.on);
+ const cats=Object.entries(CATS).filter(([k])=>act.some(o=>o.cat===k));
+ if(cat!=='all'&&!cats.some(c=>c[0]===cat))cat='all';
+ const list=act.filter(o=>cat==='all'||o.cat===cat);
+ const used=todayReqs(st.me).length;
+ const LB={pend:'承認待ち',done:'クリア済み',month:'今月クリア済み'};
+ body.innerHTML=`<div class="pg">${mas('megaphone','right:2px;top:4px;width:62px')}
+ <div class="h1">ミッションリスト</div>
+ ${cats.length>1?`<div class="chips">${[['all','すべて'],...cats.map(([k,c])=>[k,c[0]])].map(c=>`<button class="chip ${cat===c[0]?'on':''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>`:''}
+ ${list.map(o=>{const k=stateOf(o,st.me);return `<div class="od"><div class="oi">${IC[(CATS[o.cat]||CATS.talk)[1]]}</div><div><h3>${esc(o.title)}<span class="pt">${o.stamps}pt</span>${REP[o.rep]?`<span class="pt">${REP[o.rep]}</span>`:''}</h3><p>${IC.user}${o.by==='admin'?'クリアには事務の確認が必要です':'クリアには相手の承認が必要です'}</p></div><button class="go" data-try="${o.id}" ${k?'disabled':''}>${k?LB[k]:'挑戦する ›'}</button></div>`}).join('')||'<p class="cnt">いま挑戦できるミッションはありません</p>'}
+ ${st.set.cap>0?`<p class="cnt">今日の挑戦 ${used} / ${st.set.cap} 回</p>`:''}
+ </div>`;
+}
+function rankPg(){
+ const n=stampsOf(st.me),r=rankOf(n);
+ const cl=st.claims.filter(c=>c.uid===st.me);
+ const can=[1,2,3,4].filter(k=>k<=r&&!cl.some(c=>c.rank===k));
+ body.innerHTML=`<div class="pg">${mas('ok','right:4px;top:2px;width:60px')}
+ <div class="h1">ランクと景品</div>
+ <div class="sec">ランク一覧</div>
+ <div class="ladder">${RN.map((x,i)=>`<div class="${i===r?'me':''}">${crownSVG(RC[i])}<span style="color:${RC[i]}">${x}</span><small>${i*st.set.per}pt〜</small></div>`).join('')}</div>
+ <div class="sec">ランクアップ時にもらえる景品</div>
+ <div class="prz">${[1,2,3,4].map(k=>{const c=cl.find(x=>x.rank===k);const p=PRIZES[k];return `<div class="pz ${k>r?'lock':''}">${c?`<span class="st">${c.status}</span>`:''}${IC[p[1]]}${p[0]}<small>${RN[k]}で ・ ${p[2]}</small></div>`}).join('')}</div>
+ <button class="big" data-claim ${can.length?'':'disabled'}>${IC.gift}${can.length?`景品を受け取る（${can.length}）`:'受け取れる景品はまだありません'}</button>
+ <p class="cnt">申請すると事務から景品が届きます</p>
+ </div>`;
+}
+
+/* ---------- sheets ---------- */
+function sheet(html){$('sheet').innerHTML=html;$('sheetWrap').hidden=false}
+function close(){$('sheetWrap').hidden=true}
+let pick=null;
+function trySheet(oid,q=''){
+ const o=O(oid),me=st.me;
+ if(o.by==='admin'){const over=st.set.cap>0&&todayReqs(me).length>=st.set.cap;sheet(`<h3>${esc(o.title)}</h3><p class="s">できたら送ってください。事務が確認して、OKならスタンプが付きます。</p>
+ <div class="warn">${over?`今日はもう ${st.set.cap} 回挑戦しました。また明日！`:''}</div>
+ <div class="row2"><button class="btn2" data-close>やめる</button><button class="btn2 p" data-send="${oid}" ${over?'disabled':''}>事務に確認を送る</button></div>`);return}
+ const usedToday=new Set(todayReqs(me).map(r=>r.to));
+ const capOver=st.set.cap>0&&todayReqs(me).length>=st.set.cap;
+ const ppl=st.users.filter(u=>u.id!==me&&(LIVE?u.registered!==false:u.reg)&&(u.name+u.dept).includes(q));
+ sheet(`<h3>${esc(o.title)}</h3><p class="s">一緒にやった人を選んでください。その人のLINEに確認が届きます。</p>
+ <input id="q" placeholder="名前でさがす" value="${esc(q)}" autocomplete="off">
+ <div>${ppl.map(u=>`<button class="pp ${pick===u.id?'sel':''}" data-pp="${u.id}" ${usedToday.has(u.id)?'disabled':''}><span>${esc(u.name)}</span><small>${usedToday.has(u.id)?'今日はもう送りました':esc(u.dept)}</small></button>`).join('')}</div>
+ <div class="warn">${capOver?`今日はもう ${st.set.cap} 回挑戦しました。また明日！`:''}</div>
+ <div class="row2"><button class="btn2" data-close>やめる</button><button class="btn2 p" data-send="${oid}" ${pick&&!capOver?'':'disabled'}>確認を送る</button></div>`);
+}
+function inboxSheet(){
+ const list=inboxOf(st.me);
+ sheet(`<h3>届いた確認</h3><p class="s">できていたら「OK」を押してください。相手にスタンプが付きます。</p>
+ ${list.map(r=>`<div class="req"><p>${r.to==null?`<span class="tag y" style="font-size:11px">事務の確認</span><br><b>${esc(U(r.from).name)}さん</b>が<br>「${esc((r.title||O(r.odai).title))}」をクリアしました`:`<b>${esc(U(r.from).name)}さん</b>と<br>「${esc((r.title||O(r.odai).title))}」をしましたか？`}</p><div class="row2" style="margin:0"><button class="btn2" data-ng="${r.id}">していない</button><button class="btn2 p" data-ok="${r.id}">OK</button></div></div>`).join('')||'<p class="cnt">届いている確認はありません</p>'}
+ <button class="btn2" style="width:100%;margin-top:6px" data-close>とじる</button>`);
+}
+function claimSheet(){
+ const r=rankOf(stampsOf(st.me));const cl=st.claims.filter(c=>c.uid===st.me);
+ const can=[1,2,3,4].filter(k=>k<=r&&!cl.some(c=>c.rank===k));
+ sheet(`<h3>景品を受け取る</h3><p class="s">申請すると事務に届きます。受け取りは事務の人から。</p>
+ ${can.map(k=>`<div class="req"><p><b>${PRIZES[k][0]}</b>（${RN[k]}達成）</p></div>`).join('')}
+ <div class="row2"><button class="btn2" data-close>やめる</button><button class="btn2 p" data-doclaim>申請する</button></div>`);
+}
+
+/* ---------- admin ---------- */
+let atab='claims';
+function clearRate(ap){
+ const regs=st.users.filter(u=>LIVE?u.registered:u.reg);const R=regs.length||1;const ids=new Set(regs.map(u=>u.id));
+ const ok=st.reqs.filter(r=>r.status==='ok'&&ids.has(r.from));const act=st.odai.filter(o=>o.on);
+ const rows=act.map(o=>{const ppl=new Set(ok.filter(r=>r.odai===o.id).map(r=>r.from));const pend=st.reqs.filter(r=>r.status==='pending'&&r.odai===o.id).length;return {o,n:ppl.size,times:ok.filter(r=>r.odai===o.id).length,pend}});
+ const tot=rows.reduce((a,r)=>a+r.n,0),all=Math.round(tot/(R*(act.length||1))*100);
+ const any=new Set(ok.filter(r=>act.some(o=>o.id===r.odai)).map(r=>r.from)).size;
+ const bar=p=>`<span style="display:inline-block;width:90px;height:8px;border-radius:4px;background:#e6ebf3;vertical-align:middle;margin-right:6px"><i style="display:block;height:100%;width:${p}%;border-radius:4px;background:#1565d8"></i></span>${p}%`;
+ ap.innerHTML=`<div style="display:flex;gap:10px;flex-wrap:wrap;margin:0 0 12px">
+ <div style="flex:1 1 150px;border:1px solid #e6ebf3;border-radius:12px;padding:10px 14px"><div style="font-size:12px;color:#5b6478">全体のミッションクリア率</div><div style="font-size:28px;font-weight:800">${all}%</div><div style="font-size:12px;color:#5b6478">登録${regs.length}人 × ミッション${act.length}個のうち</div></div>
+ <div style="flex:1 1 150px;border:1px solid #e6ebf3;border-radius:12px;padding:10px 14px"><div style="font-size:12px;color:#5b6478">1つ以上クリアした人</div><div style="font-size:28px;font-weight:800">${any} / ${regs.length}人</div><div style="font-size:12px;color:#5b6478">${Math.round(any/R*100)}%</div></div></div>
+ <table class="stack"><thead><tr><th>ミッション</th><th class="n">pt</th><th>回数</th><th>確認</th><th class="n">クリアした人</th><th>クリア率</th><th class="n">承認待ち</th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.o.title)}</td><td class="n">${r.o.stamps}</td><td>${REP[r.o.rep]||'何回でも'}</td><td>${r.o.by==='admin'?'事務':'相手'}</td><td class="n">${r.n}人${r.times>r.n?`（${r.times}回）`:''}</td><td>${bar(Math.round(r.n/R*100))}</td><td class="n">${r.pend||''}</td></tr>`).join('')}</tbody></table>`;
+}
+function admin(){
+ const T=[['claims','景品の申請'],['odai','ミッション'],['pairs','つながり'],['people','社員'],['set','設定']];
+ $('at').innerHTML=T.map(t=>`<button class="${atab===t[0]?'on':''}" data-at="${t[0]}">${t[1]}</button>`).join('');
+ const ap=$('ap');
+ if(atab==='claims'){const L=[...st.claims].reverse();ap.innerHTML=L.length?`<table class="stack"><thead><tr><th>社員</th><th>景品</th><th>ランク</th><th>状態</th><th></th></tr></thead><tbody>${L.map(c=>`<tr><td>${esc(U(c.uid).name)}</td><td>${PRIZES[c.rank][0]}</td><td>${RN[c.rank]}</td><td><span class="tag ${c.status==='申請中'?'y':'ok'}">${c.status}</span></td><td>${c.status==='申請中'?`<button class="sb" data-give="${c.id}">渡した</button>`:''}</td></tr>`).join('')}</tbody></table>`:'<p>まだ申請はありません。スマホ画面で景品を申請するとここに出ます。</p>'}
+ if(atab==='odai'){clearRate(ap)}
+ if(atab==='odai'&&LIVE){ap.innerHTML+=`<p>ミッションの追加・入れ替えは「ミッションリスト」スプレッドシートで行います。変更は数分でアプリに出ます。</p>${CFG.sheetUrl?`<p><a href="${esc(CFG.sheetUrl)}" target="_blank" rel="noopener">ミッションリストを開く</a></p>`:''}<table><thead><tr><th>しゅるい</th><th>ミッション</th><th class="n">ポイント</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat]?CATS[o.cat][0]:''}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td></tr>`).join('')}</tbody></table>`;ap.querySelectorAll('table')[1]?.remove()}
+ else if(atab==='odai'){ap.innerHTML+=`<table class="stack"><thead><tr><th>しゅるい</th><th>ミッション</th><th>ポイント</th><th>使う</th></tr></thead><tbody>${st.odai.map(o=>`<tr><td>${CATS[o.cat][0]}</td><td>${esc(o.title)}</td><td class="n">${o.stamps}</td><td><button class="sw2 ${o.on?'on':''}" data-tg="${o.id}" aria-label="使う・使わない"></button></td></tr>`).join('')}</tbody></table>
+ <p style="color:#5b6478;font-size:13px;margin:12px 0 0">本番では、ミッションの追加・入れ替えは「ミッションリスト」のスプレッドシートで行います（ここはデモ用）。</p>
+ <div class="addrow"><select id="nc">${Object.entries(CATS).map(([k,c])=>`<option value="${k}">${c[0]}</option>`).join('')}</select><input id="nt" placeholder="新しいミッションを入力"><button class="sb" data-addo>追加</button></div>`}
+ if(atab==='pairs'){const m={};st.reqs.filter(r=>r.status==='ok'&&r.to).forEach(r=>{const k=[r.from,r.to].sort().join('|');m[k]=(m[k]||0)+1});const L=Object.entries(m).sort((a,b)=>b[1]-a[1]);
+  const talked=new Set(Object.keys(m).flatMap(k=>k.split('|')));const lone=st.users.filter(u=>!talked.has(u.id));
+  ap.innerHTML=`<table><thead><tr><th>ふたり</th><th>部署</th><th class="n">回数</th></tr></thead><tbody>${L.map(([k,n])=>{const[a,b]=k.split('|');return `<tr><td>${esc(U(a).name)} ・ ${esc(U(b).name)}</td><td>${esc(U(a).dept)}${U(a).dept!==U(b).dept?' ↔ '+esc(U(b).dept):''}</td><td class="n">${n}</td></tr>`}).join('')}</tbody></table>
+  <p style="margin-top:14px"><b>まだだれともつながっていない人：</b>${lone.map(u=>esc(u.name)).join('、')||'いません'}</p>`}
+ if(atab==='people'){
+  const rows=st.users.map(u=>{const ok=st.reqs.filter(r=>r.from===u.id&&r.status==='ok');const pt=stampsOf(u.id);const last=ok.map(r=>r.day).sort().pop()||'';const reg=LIVE?u.registered:u.reg;return {u,reg,n:ok.length,pt,last}}).sort((a,b)=>(b.reg-a.reg)||(b.pt-a.pt));
+  const regN=rows.filter(r=>r.reg).length,clr=rows.reduce((a,r)=>a+r.n,0);
+  ap.innerHTML=`<p style="margin:0 0 10px"><b>登録 ${regN} / ${rows.length} 人</b>　・　ミッションクリア 合計 ${clr} 回</p>
+  <table class="stack"><thead><tr><th>社員</th><th>部署</th><th>登録</th><th>合言葉</th><th class="n">クリア</th><th class="n">ポイント</th><th>ランク</th><th>最後のクリア</th><th></th></tr></thead><tbody>${rows.map(r=>`<tr><td>${esc(r.u.name)}</td><td>${esc(r.u.dept)}</td><td>${r.reg?`<span class="tag ok">登録ずみ</span>`:'<span class="tag y">まだ</span>'}</td><td>${r.reg?'':`<b style="font-family:monospace;font-size:15px;letter-spacing:.08em">${esc(r.u.code||'')}</b>`}</td><td class="n">${r.n} 回</td><td class="n">${r.pt}</td><td>${r.reg?RN[rankOf(r.pt)]:''}</td><td>${r.last?esc(r.last.slice(5).replace('-','/')):''}</td><td>${r.reg?`<button class="sb g" data-unlink="${esc(r.u.id)}">登録を解除</button>`:`<button class="sb g" data-regen="${esc(r.u.id)}">合言葉を作り直す</button>`}</td></tr>`).join('')}</tbody></table>
+  <div class="addrow"><input id="en" placeholder="名前（例：山田 太郎）"><input id="ed" placeholder="部署" style="flex:0 1 140px"><button class="sb" data-adde>社員を追加（合言葉を発行）</button></div>
+  <p style="color:#5b6478;font-size:13px">合言葉は本人に直接伝えてください。登録を解除すると新しい合言葉が出ます（機種変更のときなど）。</p>`}
+ if(atab==='set'){ap.innerHTML=`<div class="set"><label>はじまる日<input type="date" id="s1" value="${st.set.start}"></label><label>おわる日<input type="date" id="s2" value="${st.set.end}"></label><label>ランクアップに必要なポイント<input type="number" min="1" max="30" id="s3" value="${st.set.per}"></label><label>1日に挑戦できる回数（0＝制限なし）<input type="number" min="0" max="10" id="s4" value="${st.set.cap}"></label></div><div class="addrow"><button class="sb" data-saveset>保存する</button></div><p style="color:#5b6478;font-size:13px">相手が確認するミッションは、同じ相手に1日1回まで。ポイント・回数・確認する人はスプレッドシートで決めます。</p>`}
+}
+
+/* ---------- events ---------- */
+let busy=false;
+async function run(fn,msg){if(busy)return;busy=true;try{await fn();if(msg)toast(msg)}catch(err){toast(err.message||'うまくいきませんでした')}finally{busy=false;render();if(!$('admin').hidden)admin()}}
+document.addEventListener('click',e=>{
+ const t=e.target.closest('button');if(!t)return;const d=t.dataset;
+ if(d.pick){onboard(d.pick)}
+ else if('start' in d){const th=body.dataset.sel;tab='card';run(()=>act.setTheme(th),'デザインを設定しました')}
+ else if('code' in d){const v=$('cd').value.trim();if(v)run(()=>act.register(v),'登録しました')}
+ else if(d.regen){run(()=>act.regen(d.regen),'合言葉を作り直しました')}
+ else if(d.unlink){if(t.dataset.armed){run(()=>act.regen(d.unlink),'登録を解除しました')}else{t.dataset.armed='1';t.textContent='もう一度押すと解除'}}
+ else if(d.tab){tab=d.tab;render();body.scrollTop=0}
+ else if(d.cat){cat=d.cat;render()}
+ else if(d.try){pick=null;trySheet(d.try)}
+ else if(d.pp){pick=d.pp;trySheet(document.querySelector('[data-send]').dataset.send,$('q').value)}
+ else if(d.send){const o=d.send,adm=O(o).by==='admin',to=adm?null:pick;close();run(()=>act.send(to,o),adm?'事務に確認を送りました':`${U(to).name}さんに確認を送りました`)}
+ else if('close' in d){close()}
+ else if('inbox' in d||t.id==='bell'){if(st&&st.theme[st.me])inboxSheet()}
+ else if(d.ok||d.ng){const id=d.ok||d.ng,r=st.reqs.find(x=>x.id===id);run(async()=>{await act.decide(id,!!d.ok);inboxSheet()},d.ok?`${U(r.from).name}さんにスタンプが付きました`:'「していない」で返しました')}
+ else if(t.id==='gear'){if(st&&st.theme[st.me]){const cur=st.theme[st.me];onboard(cur);$('tabs').hidden=true}}
+ else if('claim' in d){claimSheet()}
+ else if('doclaim' in d){close();run(()=>act.claim(),'景品を申請しました')}
+ else if(t.id==='toAdmin'){const a=$('admin');a.hidden=!a.hidden;t.classList.toggle('on',!a.hidden);if(!a.hidden){admin();a.scrollIntoView({behavior:'smooth'})}}
+ else if(t.id==='reset'){st=seed();save();tab='card';cat='all';close();render();if(!$('admin').hidden)admin();toast('最初の状態にもどしました')}
+ else if(d.at){atab=d.at;admin()}
+ else if(d.give){run(()=>act.give(d.give))}
+ else if(d.tg){run(()=>act.toggleOdai(d.tg))}
+ else if('addo' in d){const v=$('nt').value.trim(),c=$('nc').value;if(v)run(()=>act.addOdai(c,v))}
+ else if('adde' in d){const n=$('en').value.trim(),dp=$('ed').value.trim();if(n)run(()=>act.addEmp(n,dp),'社員を追加しました')}
+ else if('saveset' in d){const v={start:$('s1').value,end:$('s2').value,per:Math.max(1,+$('s3').value||9),cap:Math.max(0,+$('s4').value||0)};run(()=>act.saveSet(v),'設定を保存しました')}
+});
+$('sheetWrap').addEventListener('click',e=>{if(e.target.id==='sheetWrap')close()});
+$('who').addEventListener('change',e=>{st.me=e.target.value;save();close();tab='card';render();if(!$('admin').hidden)admin()});
+document.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.id==='cd'){const b=document.querySelector('[data-code]');b&&b.click()}});
+document.addEventListener('input',e=>{if(e.target.id==='q'){const v=e.target.value,s=document.querySelector('[data-send]').dataset.send;trySheet(s,v);const q=$('q');q.focus();q.setSelectionRange(v.length,v.length)}});
+async function boot(){
+ if(!LIVE){render();return}
+ document.querySelector('.demo').hidden=true;
+ body.innerHTML='<div class="ob"><h2>読みこみ中…</h2></div>';$('tabs').hidden=true;
+ try{
+  await new Promise((ok,ng)=>{const sc=document.createElement('script');sc.src='https://static.line-scdn.net/liff/edge/2/sdk.js';sc.charset='utf-8';sc.onload=ok;sc.onerror=()=>ng(new Error('LINEの読みこみに失敗しました'));document.head.appendChild(sc)});
+  await liff.init({liffId:CFG.liffId});
+  if(!liff.isLoggedIn()){liff.login();return}
+  idToken=liff.getIDToken();
+  await load();
+ }catch(err){body.innerHTML='<div class="ob"><h2>ひらけませんでした</h2><p>'+esc(err.message||'')+'</p></div>';return}
+ render();
+}
+boot();
+}
+</script>
+</body>
+</html>

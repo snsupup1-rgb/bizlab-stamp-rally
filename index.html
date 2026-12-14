@@ -261,7 +261,8 @@ const THEMES={biz:['ビジネスシンプル','白と青ですっきり。チェ
 
 /* ---------- data ---------- */
 const CATS={hajime:['はじめまして','team',2],thanks:['ありがとう','heart',1],help:['お手伝い','help',1],talk:['おしゃべり','talk',1],event:['イベント','cal',1],team:['チームで','flag',1],work:['仕事','star',1]};
-const OD0=[['talk','別の教育担当と10分話す',1,'any','partner'],['team','月の出社を5回以上する',2,'month','admin'],['event','ゲリラレースで賞金を取る',2,'once','admin'],['team','月に演者を3人以上呼ぶ',1,'month','admin'],['help','演者面接を見る',1,'any','admin']];
+const OD0=[['talk','別の教育担当と10分話す',1,'any','partner'],['team','月の出社を5回以上する',2,'month','admin'],['event','ゲリラレースで賞金を取る',2,'once','admin'],['team','月に演者を3人以上呼ぶ',1,'month','admin'],['help','演者面接を見る',1,'month','admin'],
+['work','月にスタッフを5人以上呼ぶ',1,'month','admin'],['work','月に演者を5人以上呼ぶ',2,'month','admin'],['work','月に質問会３人以上',2,'month','admin'],['work','月初MTGに参加',1,'month','admin'],['work','給料MTGに参加',1,'month','admin'],['work','月の出社を10回以上する',2,'month','admin']];
 const REP={any:'',month:'月1回',once:'1回だけ'};
 const U0=[['u1','佐藤 はるか','事務'],['u2','鈴木 たくみ','人材'],['u3','高橋 みお','人材'],['u4','田中 りょう','営業'],['u5','伊藤 さき','教育'],['u6','渡辺 けんと','営業'],['u7','山本 ゆい','事務'],['u8','中村 そうた','教育'],['u9','小林 あや','人材'],['u10','加藤 だいき','営業']];
 const CODES=['K7PM2Q','R4XH9C','T8WN3F','M2QJ6Z','H9VD4K','P3CY7R','W6TB2N','D5RK8M','Q4NH7X','Z8GP3J'];
@@ -273,13 +274,13 @@ function seed(){
  const od=OD0.map((o,i)=>({id:'m'+String(i+1).padStart(2,'0'),cat:o[0],title:o[1],stamps:o[2],on:true,rep:o[3],by:o[4]}));
  const r=(f,t,o,d,s)=>({id:'r'+Math.random().toString(36).slice(2,8),from:f,to:t,odai:o,day:d,status:s});
  return {v:1,users:U0.map((u,i)=>({id:u[0],name:u[1],dept:u[2],code:CODES[i],reg:i<7,regAt:i<7?ago(12-i):''})),me:'u1',theme:{},odai:od,
-  reqs:[r('u1','u2','m01',ago(6),'ok'),r('u1',null,'m02',ago(20),'ok'),r('u1',null,'m05',ago(4),'ok'),r('u1','u3','m01',ago(3),'ok'),r('u1',null,'m05',ago(2),'ok'),r('u3','u1','m01',today(),'pending'),r('u4',null,'m04',today(),'pending'),r('u2','u3','m01',ago(2),'ok'),r('u2',null,'m03',ago(1),'ok'),r('u4','u9','m01',ago(1),'ok'),r('u5',null,'m02',ago(1),'ok')],
+  reqs:[r('u1','u2','m01',ago(6),'ok'),r('u1',null,'m02',ago(3),'ok'),r('u1',null,'m09',ago(9),'ok'),r('u1',null,'m10',ago(5),'ok'),r('u1','u4','m01',ago(2),'ok'),r('u1',null,'m06',ago(1),'ok'),r('u1',null,'m03',ago(1),'ok'),r('u3','u1','m01',today(),'pending'),r('u4',null,'m04',today(),'pending'),r('u6',null,'m11',today(),'pending'),r('u2','u3','m01',ago(2),'ok'),r('u2',null,'m09',ago(9),'ok'),r('u2',null,'m07',ago(1),'ok'),r('u3',null,'m09',ago(9),'ok'),r('u3',null,'m02',ago(2),'ok'),r('u4','u9','m01',ago(1),'ok'),r('u5',null,'m10',ago(5),'ok'),r('u5',null,'m08',ago(1),'ok'),r('u7',null,'m09',ago(9),'ok')],
   claims:[],seen:{},set:{per:9,cap:0,start:'',end:''}};
 }
 let st;
 const CFG=window.STAMP_CONFIG||{};
 const LIVE=!!(CFG.liffId&&CFG.apiUrl);
-const KEY='bizlab-stamp-demo-v4';
+const KEY='bizlab-stamp-demo-v5';
 if(!LIVE){try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!st||st.v!==1)st=seed();}
 const save=()=>{if(LIVE){try{localStorage.setItem('bizlab-stamp-seen',JSON.stringify(st.seen))}catch(e){}return}try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 /* ---------- live: LINE + Supabase ---------- */
