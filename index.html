@@ -263,13 +263,13 @@ const THEMES={biz:['ビジネスシンプル','白と青ですっきり。チェ
 const CATS={hajime:['はじめまして','team',2],thanks:['ありがとう','heart',1],help:['お手伝い','help',1],talk:['おしゃべり','talk',1],event:['イベント','cal',1],team:['チームで','flag',1],work:['仕事','star',1],newbie:['新人','heart',1]};
 const OD0=[// [id,しゅるい,ミッション,pt,回数,確認,対象,相手]
 ['m01','talk','別の教育担当と10分話す',3,'any','partner','all','any'],
-['m02','work','月の出社を5回以上する',2,'month','admin','all','any'],
-['m11','work','月の出社を10回以上する',2,'month','admin','all','any'],
-['m13','work','演者・スタッフをどちらか1人呼ぶ',1,'any','admin','all','any'],
-['m04','work','月に演者を3人以上呼ぶ',2,'month','admin','all','any'],
-['m07','work','月に演者を5人以上呼ぶ',3,'month','admin','all','any'],
-['m06','work','月にスタッフを5人以上呼ぶ',1,'month','admin','all','any'],
-['m08','work','月に質問会3人以上',2,'month','admin','all','any'],
+['m02','work','月の出社を5回以上する',2,'month','admin','all','any','出社5'],
+['m11','work','月の出社を10回以上する',2,'month','admin','all','any','出社10'],
+['m13','work','演者・スタッフをどちらか1人呼ぶ',1,'any','admin','all','any','呼ぶごと'],
+['m04','work','月に演者を3人以上呼ぶ',2,'month','admin','all','any','演者3'],
+['m07','work','月に演者を5人以上呼ぶ',3,'month','admin','all','any','演者5'],
+['m06','work','月にスタッフを5人以上呼ぶ',1,'month','admin','all','any','スタッフ5'],
+['m08','work','月に質問会3人以上',2,'month','admin','all','any','質問会3'],
 ['m12','event','質問会レースに入賞する',5,'month','admin','all','any'],
 ['m16','event','月間レース（チーム戦）に入賞する',3,'month','admin','all','any'],
 ['m03','event','ゲリラレースで賞金を取る',1,'any','admin','all','any'],
@@ -290,7 +290,7 @@ const PRIZES=[null,['ドリンク券','drink','カフェ・コンビニで使え
 const today=()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 const ago=n=>{const d=new Date();d.setDate(d.getDate()-n);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
 function seed(){
- const od=OD0.map(o=>({id:o[0],cat:o[1],title:o[2],stamps:o[3],on:true,rep:o[4],by:o[5],who:o[6],pw:o[7]}));
+ const od=OD0.map(o=>({id:o[0],cat:o[1],title:o[2],stamps:o[3],on:true,rep:o[4],by:o[5],who:o[6],pw:o[7],auto:o[8]||''}));
  const r=(f,t,o,d,s)=>({id:'r'+Math.random().toString(36).slice(2,8),from:f,to:t,odai:o,day:d,status:s});
  return {v:1,users:U0.map((u,i)=>({id:u[0],name:u[1],dept:u[2],code:CODES[i],reg:i<7,regAt:i<7?ago(12-i):'',isNew:['u5','u6','u7'].includes(u[0])})),me:'u1',theme:{},odai:od,
   reqs:[r('u1','u2','m01',ago(6),'ok'),r('u1',null,'m02',ago(3),'ok'),r('u1',null,'m09',ago(9),'ok'),r('u1',null,'m10',ago(5),'ok'),r('u1','u6','m15',ago(2),'ok'),r('u1',null,'m13',ago(1),'ok'),r('u1',null,'m13',ago(4),'ok'),r('u1',null,'m03',ago(1),'ok'),r('u3','u1','m01',today(),'pending'),r('u4',null,'m04',today(),'pending'),r('u6',null,'m20',today(),'pending'),r('u2','u3','m01',ago(2),'ok'),r('u2',null,'m09',ago(9),'ok'),r('u2',null,'m07',ago(1),'ok'),r('u2','u7','m14',ago(1),'ok'),r('u3',null,'m09',ago(9),'ok'),r('u3',null,'m02',ago(2),'ok'),r('u4','u9','m01',ago(1),'ok'),r('u5',null,'m18',ago(5),'ok'),r('u5',null,'m19',ago(1),'ok'),r('u7',null,'m09',ago(9),'ok'),r('u6',null,'m18',ago(3),'ok')],
@@ -299,7 +299,7 @@ function seed(){
 let st;
 const CFG=window.STAMP_CONFIG||{};
 const LIVE=!!(CFG.liffId&&CFG.apiUrl);
-const KEY='bizlab-stamp-demo-v6';
+const KEY='bizlab-stamp-demo-v7';
 if(!LIVE){try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!st||st.v!==1)st=seed();}
 const save=()=>{if(LIVE){try{localStorage.setItem('bizlab-stamp-seen',JSON.stringify(st.seen))}catch(e){}return}try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 /* ---------- live: LINE + Supabase ---------- */
@@ -350,6 +350,10 @@ const isAdm=()=>LIVE?!!(ME&&ME.is_admin):st.me==='u1';
 const inboxOf=me=>st.reqs.filter(r=>r.status==='pending'&&(r.to===me||(r.to==null&&isAdm()&&r.from!==me)));
 const ym=()=>today().slice(0,7);
 const meNew=()=>LIVE?!!(ME&&ME.isNew):!!(U(st.me)||{}).isNew;
+const DEMO_CNT={u1:{attend:6,performers:2,staff:1,qa:1},u2:{attend:12,performers:6,staff:0,qa:4},u3:{attend:7,performers:1,staff:0,qa:0},u6:{attend:3,performers:0,staff:0,qa:0}};
+const myCnt=()=>LIVE?(ME&&ME.counts)||null:(DEMO_CNT[st.me]||{attend:0,performers:0,staff:0,qa:0});
+const AK={'出社':['attend','回'],'演者':['performers','人'],'スタッフ':['staff','人'],'質問会':['qa','人']};
+function autoInfo(o){if(!o.auto)return '';const c=myCnt();if(o.auto==='呼ぶごと'){const n=c?c.performers+c.staff:0;return `今月 ${n}人（${n}pt）`}const m=o.auto.match(/^(出社|演者|スタッフ|質問会)(\d+)$/);if(!m)return '';const [k,u]=AK[m[1]];const v=c?c[k]:0;return v>=+m[2]?`今月 ${v}${u}・達成！`:`今月 ${v}${u} ／ ${m[2]}${u}`}
 const canDo=o=>o.who==='new'?meNew():o.who==='mid'?!meNew():true;
 function stateOf(o,uid){const mine=st.reqs.filter(r=>r.from===uid&&r.odai===o.id);if(mine.some(r=>r.status==='pending'))return 'pend';const ok=mine.filter(r=>r.status==='ok');if(o.rep==='once'&&ok.length)return 'done';if(o.rep==='month'&&ok.some(r=>String(r.day).slice(0,7)===ym()))return 'month';return ''}
 const todayReqs=uid=>st.reqs.filter(r=>r.from===uid&&r.day===today()&&r.status!=='ng');
@@ -418,7 +422,7 @@ function odaiPg(){
  body.innerHTML=`<div class="pg">${mas('megaphone','right:2px;top:4px;width:62px')}
  <div class="h1">ミッションリスト</div>
  ${cats.length>1?`<div class="chips">${[['all','すべて'],...cats.map(([k,c])=>[k,c[0]])].map(c=>`<button class="chip ${cat===c[0]?'on':''}" data-cat="${c[0]}">${c[1]}</button>`).join('')}</div>`:''}
- ${list.map(o=>{const k=stateOf(o,st.me);return `<div class="od"><div class="oi">${IC[(CATS[o.cat]||CATS.talk)[1]]}</div><div><h3>${esc(o.title)}<span class="pt">${o.stamps}pt</span>${REP[o.rep]?`<span class="pt">${REP[o.rep]}</span>`:''}${o.who==='new'?'<span class="pt">新人限定</span>':''}</h3><p>${IC.user}${o.by==='admin'?'クリアには事務の確認が必要です':o.pw==='new'?'話した新人さんが承認します':'クリアには相手の承認が必要です'}</p></div><button class="go" data-try="${o.id}" ${k?'disabled':''}>${k?LB[k]:'挑戦する ›'}</button></div>`}).join('')||'<p class="cnt">いま挑戦できるミッションはありません</p>'}
+ ${list.map(o=>{const k=stateOf(o,st.me);return `<div class="od"><div class="oi">${IC[(CATS[o.cat]||CATS.talk)[1]]}</div><div><h3>${esc(o.title)}<span class="pt">${o.stamps}pt</span>${REP[o.rep]?`<span class="pt">${REP[o.rep]}</span>`:''}${o.who==='new'?'<span class="pt">新人限定</span>':''}</h3><p>${IC.user}${o.auto?`記録から自動でつきます　<b>${autoInfo(o)}</b>`:o.by==='admin'?'クリアには事務の確認が必要です':o.pw==='new'?'話した新人さんが承認します':'クリアには相手の承認が必要です'}</p></div><button class="go" data-try="${o.id}" ${k||o.auto?'disabled':''}>${k?LB[k]:o.auto?'自動':'挑戦する ›'}</button></div>`}).join('')||'<p class="cnt">いま挑戦できるミッションはありません</p>'}
  ${st.set.cap>0?`<p class="cnt">今日の挑戦 ${used} / ${st.set.cap} 回</p>`:''}
  </div>`;
 }
