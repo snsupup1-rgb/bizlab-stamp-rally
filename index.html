@@ -268,20 +268,20 @@ const OD0=[// [id,しゅるい,ミッション,pt,回数,確認,対象,相手]
 ['m13','work','演者・スタッフをどちらか1人呼ぶ',1,'any','admin','all','any','呼ぶごと'],
 ['m04','work','月に演者を3人以上呼ぶ',2,'month','admin','all','any','演者3'],
 ['m07','work','月に演者を5人以上呼ぶ',3,'month','admin','all','any','演者5'],
-['m06','work','月にスタッフを5人以上呼ぶ',1,'month','admin','all','any','スタッフ5'],
+['m06','work','月にスタッフを5人以上呼ぶ',3,'month','admin','all','any','スタッフ5'],
 ['m08','work','月に質問会3人以上',2,'month','admin','all','any','質問会3'],
 ['m12','event','質問会レースに入賞する',5,'month','admin','all','any'],
 ['m16','event','月間レース（チーム戦）に入賞する',3,'month','admin','all','any'],
 ['m03','event','ゲリラレースで賞金を取る',1,'any','admin','all','any'],
 ['m17','event','金星をとる',3,'any','admin','all','any'],
 ['m05','help','演者面接を見る',1,'month','admin','all','any'],
-['m09','work','月初MTGに参加',1,'month','admin','all','any'],
-['m10','work','給料MTGに参加',1,'month','admin','all','any'],
-['m14','talk','新人（1〜3回目）と話す',6,'any','partner','all','new'],
+['m09','work','月初MTGに参加',5,'month','admin','all','any'],
+['m10','work','給料MTGに参加',3,'month','admin','all','any'],
+['m14','talk','新人（1〜3回目）と話す',3,'any','partner','all','new'],
 ['m15','talk','新人（入社2か月以内）と話す',2,'any','partner','mid','new'],
 ['m18','newbie','初回説明を受ける',1,'once','admin','new','any'],
 ['m19','newbie','勧誘DMを送る',1,'any','admin','new','any'],
-['m20','newbie','初日に予定を組む',5,'once','admin','new','any']];
+['m20','newbie','初日に予定を組む',3,'once','admin','new','any']];
 const REP={any:'',month:'月1回',once:'1回だけ'};
 const U0=[['u1','佐藤 はるか','事務'],['u2','鈴木 たくみ','人材'],['u3','高橋 みお','人材'],['u4','田中 りょう','営業'],['u5','伊藤 さき','教育'],['u6','渡辺 けんと','営業'],['u7','山本 ゆい','事務'],['u8','中村 そうた','教育'],['u9','小林 あや','人材'],['u10','加藤 だいき','営業']];
 const CODES=['K7PM2Q','R4XH9C','T8WN3F','M2QJ6Z','H9VD4K','P3CY7R','W6TB2N','D5RK8M','Q4NH7X','Z8GP3J'];
@@ -299,7 +299,7 @@ function seed(){
 let st;
 const CFG=window.STAMP_CONFIG||{};
 const LIVE=!!(CFG.liffId&&CFG.apiUrl);
-const KEY='bizlab-stamp-demo-v7';
+const KEY='bizlab-stamp-demo-v8';
 if(!LIVE){try{st=JSON.parse(localStorage.getItem(KEY))}catch(e){}if(!st||st.v!==1)st=seed();}
 const save=()=>{if(LIVE){try{localStorage.setItem('bizlab-stamp-seen',JSON.stringify(st.seen))}catch(e){}return}try{localStorage.setItem(KEY,JSON.stringify(st))}catch(e){}};
 /* ---------- live: LINE + Supabase ---------- */
